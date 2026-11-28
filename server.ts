@@ -8,12 +8,12 @@ import type {
   CloudSummaryAnnotation,
   StructuredObservations,
   TriageRecord,
-} from './src/contracts/index.ts';
+} from './src/contracts';
 import {
   clampVitalNumber,
   sanitizeFieldInput,
   wrapFieldNarrativeForPrompt,
-} from './src/lib/triage/sanitizer.ts';
+} from './src/lib/triage/sanitizer';
 
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.VERCEL ? path.resolve('/tmp', '.data') : path.resolve(process.cwd(), '.data');
