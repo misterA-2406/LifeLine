@@ -1,10 +1,10 @@
 {
   "version": 2,
   "name": "lifeline-hybrid",
-  "buildCommand": "npm run vercel-build",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
-  "installCommand": "npm install",
+  "installCommand": "npm install --legacy-peer-deps",
   "devCommand": "npm run dev",
   "functions": {
     "api/index.ts": {
@@ -17,7 +17,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|manifest.webmanifest|sw.js|registerSW.js|workbox-.*|icon.*|apple-touch-icon.*|pwa-.*|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],
