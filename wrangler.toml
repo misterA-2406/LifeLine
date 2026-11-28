@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 # KV namespace for triage queue persistence
 kv_namespaces = [
-  { binding = "TRIAGE_KV", id = "<your-kv-namespace-id>" }
+  { binding = "TRIAGE_KV", id = "62f7b59a0e894f3faee62a71271d9900" }
 ]
 
 # Environment variables (set via wrangler secret put or dashboard)
