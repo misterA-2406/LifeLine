@@ -15,10 +15,6 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/index"
-    },
-    {
-      "source": "/((?!assets/|manifest.webmanifest|sw.js|registerSW.js|workbox-.*|icon.*|apple-touch-icon.*|pwa-.*|.*\\..*).*)",
-      "destination": "/index.html"
     }
   ],
   "headers": [
