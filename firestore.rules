@@ -1,0 +1,254 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Phase 3: Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidIncidentId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.createdByUid == request.auth.uid;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0
+          || (arr[0] is string
+            && arr[0].size() <= 160
+            && arr[arr.size() - 1] is string
+            && arr[arr.size() - 1].size() <= 160));
+    }
+
+    // --- Phase 2/4: Entity Validation Blueprints ---
+    function isValidTriageRecord(data, recordId) {
+      return data.keys().hasAll([
+          'id',
+          'createdByUid',
+          'incidentId',
+          'isSyntheticDemo',
+          'patientLabel',
+          'intakeText',
+          'intakeChannel',
+          'urgency',
+          'effectiveUrgency',
+          'colorTag',
+          'protocolVersion',
+          'rationaleCode',
+          'rationaleSummary',
+          'requiresHumanReview',
+          'reviewStatus',
+          'overrideReason',
+          'reviewerLabel',
+          'inferenceMode',
+          'modelUsed',
+          'inferenceLatencyMs',
+          'inferenceAuditId',
+          'idempotencyKey',
+          'version',
+          'reportedSymptoms',
+          'missingObservations',
+          'cloudDispatcherNotes',
+          'createdAtMs',
+          'updatedAtMs',
+          'firestoreCreatedAt',
+          'firestoreUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'createdByUid',
+          'incidentId',
+          'isSyntheticDemo',
+          'patientLabel',
+          'intakeText',
+          'intakeChannel',
+          'urgency',
+          'effectiveUrgency',
+          'colorTag',
+          'protocolVersion',
+          'rationaleCode',
+          'rationaleSummary',
+          'requiresHumanReview',
+          'reviewStatus',
+          'overrideReason',
+          'reviewerLabel',
+          'inferenceMode',
+          'modelUsed',
+          'inferenceLatencyMs',
+          'inferenceAuditId',
+          'idempotencyKey',
+          'version',
+          'reportedSymptoms',
+          'missingObservations',
+          'cloudDispatcherNotes',
+          'createdAtMs',
+          'updatedAtMs',
+          'firestoreCreatedAt',
+          'firestoreUpdatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == recordId
+        && isValidId(data.createdByUid)
+        && data.createdByUid == request.auth.uid
+        && isValidIncidentId(data.incidentId)
+        && data.isSyntheticDemo is bool
+        && data.isSyntheticDemo == true
+        && data.patientLabel is string && data.patientLabel.size() >= 1 && data.patientLabel.size() <= 64
+        && data.intakeText is string && data.intakeText.size() >= 3 && data.intakeText.size() <= 4000
+        && data.intakeChannel in ['text', 'voice', 'preset']
+        && data.urgency in ['IMMEDIATE', 'DELAYED', 'MINOR', 'EXPECTANT']
+        && data.effectiveUrgency in ['IMMEDIATE', 'DELAYED', 'MINOR', 'EXPECTANT']
+        && data.colorTag in ['RED', 'YELLOW', 'GREEN', 'BLACK']
+        && data.protocolVersion == 'START_ADULT_V1'
+        && data.rationaleCode is string && data.rationaleCode.size() >= 1 && data.rationaleCode.size() <= 64
+        && data.rationaleSummary is string && data.rationaleSummary.size() >= 1 && data.rationaleSummary.size() <= 500
+        && data.requiresHumanReview is bool
+        && data.reviewStatus in ['unreviewed', 'confirmed', 'overridden']
+        && data.overrideReason is string && data.overrideReason.size() <= 500
+        && data.reviewerLabel is string && data.reviewerLabel.size() <= 80
+        && data.inferenceMode in ['cloud', 'on_device', 'unavailable']
+        && data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 64
+        && data.inferenceLatencyMs is number && data.inferenceLatencyMs >= 0 && data.inferenceLatencyMs <= 600000
+        && isValidId(data.inferenceAuditId)
+        && data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 160
+        && data.version is number && data.version >= 1 && data.version <= 1000
+        && isValidStringList(data.reportedSymptoms, 20)
+        && isValidStringList(data.missingObservations, 10)
+        && data.cloudDispatcherNotes is string && data.cloudDispatcherNotes.size() <= 2000
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.updatedAtMs is number && data.updatedAtMs >= data.createdAtMs
+        && data.firestoreCreatedAt is timestamp
+        && data.firestoreUpdatedAt is timestamp;
+    }
+
+    function isValidIncidentSession(data, incidentId) {
+      return data.keys().hasAll([
+          'id',
+          'createdByUid',
+          'name',
+          'sector',
+          'isActive',
+          'createdAtMs',
+          'firestoreCreatedAt',
+          'firestoreUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'createdByUid',
+          'name',
+          'sector',
+          'isActive',
+          'createdAtMs',
+          'firestoreCreatedAt',
+          'firestoreUpdatedAt'
+        ])
+        && isValidIncidentId(data.id)
+        && data.id == incidentId
+        && isValidId(data.createdByUid)
+        && data.createdByUid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 120
+        && data.isActive is bool
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.firestoreCreatedAt is timestamp
+        && data.firestoreUpdatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /triage_queue/{recordId} {
+      allow get: if isValidId(recordId) && isOwner(existing());
+      allow list: if isSignedIn() && existing().createdByUid == request.auth.uid;
+
+      allow create: if isEmailVerified()
+        && isValidId(recordId)
+        && isValidTriageRecord(incoming(), recordId)
+        && incoming().firestoreCreatedAt == request.time
+        && incoming().firestoreUpdatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(recordId)
+        && isValidTriageRecord(incoming(), recordId)
+        && isOwner(existing())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().id == existing().id
+        && incoming().incidentId == existing().incidentId
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().firestoreCreatedAt == existing().firestoreCreatedAt
+        && incoming().firestoreUpdatedAt == request.time
+        && incoming().version >= existing().version
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'effectiveUrgency',
+            'reviewStatus',
+            'overrideReason',
+            'reviewerLabel',
+            'version',
+            'updatedAtMs',
+            'firestoreUpdatedAt',
+            'idempotencyKey',
+            'cloudDispatcherNotes'
+          ])
+        );
+
+      allow delete: if isEmailVerified() && isValidId(recordId) && isOwner(existing());
+    }
+
+    match /incidents/{incidentId} {
+      allow get: if isValidIncidentId(incidentId) && isOwner(existing());
+      allow list: if isSignedIn() && existing().createdByUid == request.auth.uid;
+
+      allow create: if isEmailVerified()
+        && isValidIncidentId(incidentId)
+        && isValidIncidentSession(incoming(), incidentId)
+        && incoming().firestoreCreatedAt == request.time
+        && incoming().firestoreUpdatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidIncidentId(incidentId)
+        && isValidIncidentSession(incoming(), incidentId)
+        && isOwner(existing())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().id == existing().id
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().firestoreCreatedAt == existing().firestoreCreatedAt
+        && incoming().firestoreUpdatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'sector',
+            'isActive',
+            'firestoreUpdatedAt'
+          ])
+        );
+
+      allow delete: if isEmailVerified() && isValidIncidentId(incidentId) && isOwner(existing());
+    }
+  }
+}

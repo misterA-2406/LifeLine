@@ -1,0 +1,44 @@
+version: 2
+updates:
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+    open-pull-requests-limit: 10
+    reviewers:
+      - 'misterA-2406'
+    labels:
+      - 'dependencies'
+      - 'npm'
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      firebase:
+        patterns:
+          - 'firebase*'
+          - '@firebase/*'
+      react:
+        patterns:
+          - 'react*'
+          - '@types/react*'
+      dev-tools:
+        patterns:
+          - 'typescript'
+          - 'vite*'
+          - 'esbuild'
+          - 'tsx'
+          - 'eslint*'
+          - '@types/*'
+      ai:
+        patterns:
+          - '@google/genai'
+          - 'zod'
+      ui:
+        patterns:
+          - 'tailwindcss*'
+          - '@tailwindcss/*'
+          - 'lucide-react'
+          - 'motion'
+          - 'autoprefixer'

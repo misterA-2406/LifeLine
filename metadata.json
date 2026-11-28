@@ -1,0 +1,6 @@
+{
+  "name": "Lifeline Hybrid",
+  "description": "Offline-first EMS tactical field triage PWA with hybrid on-device/cloud AI and deterministic START clinical protocol evaluation.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

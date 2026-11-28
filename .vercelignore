@@ -1,0 +1,75 @@
+# Vercel ignore file - patterns here won't be deployed
+
+# Dependencies
+node_modules/
+
+# Build outputs (handled by Vercel automatically)
+dist/
+build/
+
+# Source maps
+*.map
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage/
+.nyc_output/
+
+# Cache
+.esbuild/
+*.tsbuildinfo
+
+# TypeScript
+*.tsbuildinfo
+
+# Temporary files
+*.tmp
+*.temp
+
+# Git
+.git/
+.gitignore
+
+# Documentation (not needed in production)
+*.md
+!README.md
+
+# Config files (not needed in production)
+.eslintrc*
+.prettierrc*
+.stylelintrc*
+tsconfig*.json
+vite.config.ts
+vitest.config.ts
+
+# Test files
+*.test.ts
+*.spec.ts
+
+# Scripts
+*.sh
+*.bat
+
+# Misc
+LICENSE
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+.github/

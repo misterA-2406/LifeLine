@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "TriageRecordDoc": {
+      "title": "TriageRecordDoc",
+      "description": "Synced synthetic EMS START_ADULT_V1 triage assessment record owned by the signing responder.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "incidentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isSyntheticDemo": {
+          "type": "boolean"
+        },
+        "patientLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "intakeText": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 4000
+        },
+        "intakeChannel": {
+          "type": "string",
+          "enum": ["text", "voice", "preset"]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["IMMEDIATE", "DELAYED", "MINOR", "EXPECTANT"]
+        },
+        "effectiveUrgency": {
+          "type": "string",
+          "enum": ["IMMEDIATE", "DELAYED", "MINOR", "EXPECTANT"]
+        },
+        "colorTag": {
+          "type": "string",
+          "enum": ["RED", "YELLOW", "GREEN", "BLACK"]
+        },
+        "protocolVersion": {
+          "type": "string",
+          "enum": ["START_ADULT_V1"]
+        },
+        "rationaleCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rationaleSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "requiresHumanReview": {
+          "type": "boolean"
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["unreviewed", "confirmed", "overridden"]
+        },
+        "overrideReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "reviewerLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "inferenceMode": {
+          "type": "string",
+          "enum": ["cloud", "on_device", "unavailable"]
+        },
+        "modelUsed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "inferenceLatencyMs": {
+          "type": "number"
+        },
+        "inferenceAuditId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "version": {
+          "type": "number"
+        },
+        "reportedSymptoms": {
+          "type": "array"
+        },
+        "missingObservations": {
+          "type": "array"
+        },
+        "cloudDispatcherNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "updatedAtMs": {
+          "type": "number"
+        },
+        "firestoreCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "firestoreUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "createdByUid",
+        "incidentId",
+        "isSyntheticDemo",
+        "patientLabel",
+        "intakeText",
+        "intakeChannel",
+        "urgency",
+        "effectiveUrgency",
+        "colorTag",
+        "protocolVersion",
+        "rationaleCode",
+        "rationaleSummary",
+        "requiresHumanReview",
+        "reviewStatus",
+        "overrideReason",
+        "reviewerLabel",
+        "inferenceMode",
+        "modelUsed",
+        "inferenceLatencyMs",
+        "inferenceAuditId",
+        "idempotencyKey",
+        "version",
+        "reportedSymptoms",
+        "missingObservations",
+        "cloudDispatcherNotes",
+        "createdAtMs",
+        "updatedAtMs",
+        "firestoreCreatedAt",
+        "firestoreUpdatedAt"
+      ]
+    },
+    "IncidentSessionDoc": {
+      "title": "IncidentSessionDoc",
+      "description": "EMS Mass Casualty Incident sector workspace owned by the authenticated responder.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "firestoreCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "firestoreUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "createdByUid",
+        "name",
+        "sector",
+        "isActive",
+        "createdAtMs",
+        "firestoreCreatedAt",
+        "firestoreUpdatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/triage_queue/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/TriageRecordDoc"
+      },
+      "description": "Offline-first EMS START_ADULT_V1 triage records synchronized by authenticated responders."
+    },
+    "/incidents/{incidentId}": {
+      "schema": {
+        "$ref": "#/entities/IncidentSessionDoc"
+      },
+      "description": "Mass casualty incident sectors managed by authenticated responders."
+    }
+  }
+}
