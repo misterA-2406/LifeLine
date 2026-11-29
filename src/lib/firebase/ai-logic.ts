@@ -4,12 +4,13 @@ import { parseClinicalObservationsFallback } from '../triage/deterministic-parse
 import { clampVitalNumber, sanitizeFieldInput, wrapFieldNarrativeForPrompt } from '../triage/sanitizer';
 import { createEmptyObservations } from '../triage/start-protocol';
 import { firebaseAI } from './client';
+import { DEFAULT_CLOUD_MODEL, ON_DEVICE_MODEL_ID } from '../ai/model-config';
 
 export interface FirebaseAiInferenceResponse {
   observations: StructuredObservations;
   cloudSummary?: CloudSummaryAnnotation;
   inferenceSource: 'on_device' | 'in_cloud';
-  modelUsed: 'gemini-nano' | 'gemini-3.1-flash-lite';
+  modelUsed: 'gemini-nano' | string;
 }
 
 const OBSERVATION_PROMPT = `You are a clinical observation extraction assistant for a synthetic mass-casualty disaster triage drill.
@@ -54,7 +55,7 @@ export async function runFirebaseAiLogicInference(params: {
       },
     },
     inCloudParams: {
-      model: 'gemini-3.1-flash-lite',
+      model: DEFAULT_CLOUD_MODEL,
       generationConfig: {
         responseMimeType: 'application/json',
       },
@@ -75,7 +76,7 @@ export async function runFirebaseAiLogicInference(params: {
   const source: 'on_device' | 'in_cloud' =
     result.response.inferenceSource === 'on_device' ? 'on_device' : 'in_cloud';
   const extractedByMode = source === 'on_device' ? 'on_device' : 'cloud';
-  const modelUsed = source === 'on_device' ? 'gemini-nano' : 'gemini-3.1-flash-lite';
+  const modelUsed = source === 'on_device' ? ON_DEVICE_MODEL_ID : DEFAULT_CLOUD_MODEL;
 
   const baseline = parseClinicalObservationsFallback(clean, params.inputChannel);
   const obs = createEmptyObservations(clean, params.inputChannel, extractedByMode);
@@ -158,7 +159,7 @@ export async function runFirebaseAiLogicInference(params: {
       disclaimer:
         'Non-diagnostic hospital logistics summary synthesized by Firebase AI Logic. Deterministic START_ADULT_V1 governs urgency.',
       generatedAt: Date.now(),
-      modelUsed: 'firebase-ai/gemini-3.1-flash-lite',
+      modelUsed: `firebase-ai/${DEFAULT_CLOUD_MODEL}`,
     };
   }
 

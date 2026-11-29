@@ -7,6 +7,7 @@ import type {
 import { parseClinicalObservationsFallback } from '../triage/deterministic-parser';
 import { generateUuidV4, sanitizeFieldInput } from '../triage/sanitizer';
 import { extractObservationsWithChromeNano, probeChromeLanguageModel } from './chrome-nano';
+import { DEFAULT_CLOUD_MODEL, sanitizeErrorDetails } from './model-config';
 
 export type FirebaseAiLogicRunner = (params: {
   rawInputText: string;
@@ -16,7 +17,7 @@ export type FirebaseAiLogicRunner = (params: {
   observations: StructuredObservations;
   cloudSummary?: CloudSummaryAnnotation;
   inferenceSource: 'on_device' | 'in_cloud';
-  modelUsed: 'gemini-nano' | 'gemini-3.1-flash-lite';
+  modelUsed: 'gemini-nano' | string;
 }>;
 
 export interface HybridInferenceOptions {
@@ -188,6 +189,8 @@ export async function runHybridInference(
   // 1) Try Firebase AI Logic SDK (PREFER_ON_DEVICE -> Nano or Cloud Gemini)
   options.onStepChange?.('inference');
   let firebaseFallbackReason: string | undefined;
+  const fallbackChain: string[] = [];
+
   if (options.firebaseAiImpl) {
     try {
       const fbRes = await options.firebaseAiImpl({
@@ -220,11 +223,15 @@ export async function runHybridInference(
           completedAt,
           latencyMs,
           success: true,
+          fallbackChain: [`firebase_ai_logic (${fbRes.inferenceSource})`],
         },
       };
     } catch (fbErr) {
-      firebaseFallbackReason =
-        fbErr instanceof Error ? fbErr.message : 'Firebase AI Logic unavailable';
+      firebaseFallbackReason = sanitizeErrorDetails(fbErr);
+      fallbackChain.push(`firebase_ai_logic (failed: ${firebaseFallbackReason})`);
+      console.warn(
+        `[Lifeline:FirebaseAILogic] Execution failed; cascading to secondary routes. Reason: ${firebaseFallbackReason}`
+      );
     }
   }
 
@@ -259,6 +266,9 @@ export async function runHybridInference(
         extractedAt: completedAt,
       };
 
+      const modelUsed = data.modelUsed || DEFAULT_CLOUD_MODEL;
+      const activeChain = [...fallbackChain, `server_genai (${modelUsed})`];
+
       const audit: InferenceAuditEntry = {
         requestId,
         recordId: options.recordId,
@@ -268,17 +278,15 @@ export async function runHybridInference(
         sdkProvider: 'server_genai',
         inferenceSource: 'in_cloud',
         routingReason: firebaseFallbackReason
-          ? 'Firebase AI Logic API pending/unavailable; routed to server-side Cloud Gemini for structured extraction & hospital handoff.'
-          : 'Online hybrid policy routed to server-side Cloud Gemini for structured extraction & hospital logistics handoff.',
-        modelOrCapability:
-          data.modelUsed === 'gemini-3.1-flash-lite'
-            ? 'gemini-3.1-flash-lite'
-            : 'gemini-4-hydrogen',
+          ? 'Firebase AI Logic API unavailable; routed to backend server proxy (/api/ai/triage) using @google/genai.'
+          : 'Online hybrid policy routed to backend server proxy (/api/ai/triage) using @google/genai.',
+        modelOrCapability: modelUsed,
         startedAt,
         completedAt,
         latencyMs,
         success: true,
         fallbackReason: firebaseFallbackReason,
+        fallbackChain: activeChain,
       };
 
       return {
@@ -287,6 +295,12 @@ export async function runHybridInference(
         audit,
       };
     } catch (cloudErr) {
+      const cloudFallbackReason = sanitizeErrorDetails(cloudErr);
+      fallbackChain.push(`server_genai (failed: ${cloudFallbackReason})`);
+      console.warn(
+        `[Lifeline:ServerFallback] Backend server proxy failed. Reason: ${cloudFallbackReason}`
+      );
+
       const cap = await probeChromeLanguageModel();
       if (cap.status === 'available') {
         try {
@@ -307,18 +321,19 @@ export async function runHybridInference(
             actualMode: 'on_device',
             sdkProvider: 'chrome_prompt_api',
             inferenceSource: 'on_device',
-            routingReason: 'Cloud Gemini unreachable/unconfigured; escalated fallback to on-device Gemini Nano.',
+            routingReason: 'Cloud routes failed; escalated fallback to direct browser Chrome Gemini Nano.',
             modelOrCapability: 'gemini-nano',
             startedAt,
             completedAt,
             latencyMs,
             success: true,
-            fallbackReason:
-              cloudErr instanceof Error ? cloudErr.message : 'Cloud request failed',
+            fallbackReason: cloudFallbackReason,
+            fallbackChain: [...fallbackChain, 'chrome_prompt_api (gemini-nano)'],
           };
           return { observations, audit };
-        } catch {
-          // continue to deterministic fallback
+        } catch (nanoErr) {
+          const nanoFallbackReason = sanitizeErrorDetails(nanoErr);
+          fallbackChain.push(`chrome_prompt_api (failed: ${nanoFallbackReason})`);
         }
       }
 
@@ -337,14 +352,14 @@ export async function runHybridInference(
         sdkProvider: 'deterministic_local',
         inferenceSource: 'local_parser',
         routingReason:
-          'Cloud Gemini unavailable and on-device Nano unsupported; executed deterministic clinical parser.',
+          'Cloud & AI routes unavailable; executed deterministic clinical regex parser.',
         modelOrCapability: 'clinical-regex-fallback',
         startedAt,
         completedAt,
         latencyMs,
         success: true,
-        fallbackReason:
-          cloudErr instanceof Error ? cloudErr.message : 'Cloud inference unavailable',
+        fallbackReason: cloudFallbackReason,
+        fallbackChain: [...fallbackChain, 'deterministic_local (clinical-regex-fallback)'],
       };
       return { observations, audit };
     }
@@ -373,6 +388,7 @@ export async function runHybridInference(
       completedAt,
       latencyMs,
       success: true,
+      fallbackChain: ['deterministic_local (clinical-regex-fallback)'],
     },
   };
 }

@@ -6,6 +6,7 @@ import type {
 import { createEmptyObservations } from '../triage/start-protocol';
 import { parseClinicalObservationsFallback } from '../triage/deterministic-parser';
 import { clampVitalNumber, sanitizeFieldInput, wrapFieldNarrativeForPrompt } from '../triage/sanitizer';
+import { sanitizeErrorDetails } from './model-config';
 
 interface ChromeLanguageModelSession {
   prompt(input: string): Promise<string>;
@@ -38,13 +39,25 @@ function getLanguageModelGlobal(): ChromeLanguageModelGlobal | null {
 
 export function normalizeAvailability(raw: string | undefined | null): LocalAvailabilityStatus {
   if (!raw) return 'unsupported';
-  const normalized = raw.toLowerCase();
+  const normalized = raw.toLowerCase().trim();
   if (normalized === 'available' || normalized === 'readily') return 'available';
   if (normalized === 'downloadable' || normalized === 'after-download') return 'downloadable';
   if (normalized === 'downloading') return 'downloading';
   if (normalized === 'unavailable' || normalized === 'no') return 'unavailable';
-  return 'unsupported';
+  if (normalized === 'error') return 'error';
+  if (normalized === 'unsupported') return 'unsupported';
+  return 'unknown';
 }
+
+const DETAIL_MAP: Record<LocalAvailabilityStatus, string> = {
+  available: 'On-device Gemini Nano is loaded and ready for zero-network inference.',
+  downloadable: 'Gemini Nano is supported on this device and awaiting user-initiated download.',
+  downloading: 'Gemini Nano weights are currently downloading locally.',
+  unavailable: 'Device hardware or browser policy marked on-device Gemini Nano unavailable.',
+  unsupported: 'Chrome Prompt API is unsupported in this browser.',
+  error: 'An error occurred while probing on-device Gemini Nano status.',
+  unknown: 'On-device Gemini Nano status is unknown in this runtime.',
+};
 
 export async function probeChromeLanguageModel(): Promise<LocalModelCapability> {
   const checkedAt = Date.now();
@@ -65,67 +78,75 @@ export async function probeChromeLanguageModel(): Promise<LocalModelCapability> 
       expectedOutputs: [{ type: 'text', languages: ['en'] }],
     });
     const status = normalizeAvailability(raw);
-    const detailMap: Record<LocalAvailabilityStatus, string> = {
-      available: 'On-device Gemini Nano is loaded and ready for zero-network inference.',
-      downloadable: 'Gemini Nano is supported on this device and awaiting user-initiated download.',
-      downloading: 'Gemini Nano weights are currently downloading locally.',
-      unavailable: 'Device hardware or browser policy marked on-device Gemini Nano unavailable.',
-      unsupported: 'Chrome Prompt API is unsupported in this browser.',
-    };
     return {
       status,
       supportedInBrowser: true,
       checkedAt,
-      detail: detailMap[status],
+      detail: DETAIL_MAP[status],
     };
   } catch (err) {
+    const sanitized = sanitizeErrorDetails(err);
     return {
-      status: 'unavailable',
+      status: 'error',
       supportedInBrowser: true,
       checkedAt,
-      detail:
-        err instanceof Error
-          ? `Probe failed: ${err.message}`
-          : 'Probe failed unexpectedly.',
+      detail: `Probe failed: ${sanitized}`,
     };
   }
 }
 
+let activeDownloadPromise: Promise<LocalModelCapability> | null = null;
+
 export async function initializeChromeLanguageModel(
   onProgress?: (percent: number) => void
 ): Promise<LocalModelCapability> {
+  if (activeDownloadPromise) {
+    return activeDownloadPromise;
+  }
+
   const lm = getLanguageModelGlobal();
   if (!lm || typeof lm.create !== 'function') {
     return probeChromeLanguageModel();
   }
-  try {
-    const session = await lm.create({
-      expectedInputs: [{ type: 'text', languages: ['en'] }],
-      expectedOutputs: [{ type: 'text', languages: ['en'] }],
-      monitor(monitorTarget: EventTarget) {
-        monitorTarget.addEventListener('downloadprogress', (event: Event) => {
-          const custom = event as unknown as { loaded?: number; total?: number };
-          if (typeof custom.loaded === 'number' && typeof custom.total === 'number' && custom.total > 0) {
-            onProgress?.(Math.round((custom.loaded / custom.total) * 100));
-          } else if (typeof custom.loaded === 'number') {
-            onProgress?.(Math.round(custom.loaded * 100));
-          }
-        });
-      },
-    });
-    session.destroy?.();
-    return probeChromeLanguageModel();
-  } catch (err) {
-    return {
-      status: 'unavailable',
-      supportedInBrowser: true,
-      checkedAt: Date.now(),
-      detail:
-        err instanceof Error
-          ? `Download/init failed: ${err.message}`
-          : 'Model initialization failed.',
-    };
+
+  // Pre-check: if already available, skip duplicate initialization
+  const initialProbe = await probeChromeLanguageModel();
+  if (initialProbe.status === 'available') {
+    return initialProbe;
   }
+
+  activeDownloadPromise = (async () => {
+    try {
+      const session = await lm.create!({
+        expectedInputs: [{ type: 'text', languages: ['en'] }],
+        expectedOutputs: [{ type: 'text', languages: ['en'] }],
+        monitor(monitorTarget: EventTarget) {
+          monitorTarget.addEventListener('downloadprogress', (event: Event) => {
+            const custom = event as unknown as { loaded?: number; total?: number };
+            if (typeof custom.loaded === 'number' && typeof custom.total === 'number' && custom.total > 0) {
+              onProgress?.(Math.round((custom.loaded / custom.total) * 100));
+            } else if (typeof custom.loaded === 'number') {
+              onProgress?.(Math.round(custom.loaded * 100));
+            }
+          });
+        },
+      });
+      session.destroy?.();
+      return probeChromeLanguageModel();
+    } catch (err) {
+      const sanitized = sanitizeErrorDetails(err);
+      return {
+        status: 'error',
+        supportedInBrowser: true,
+        checkedAt: Date.now(),
+        detail: `Download/init failed: ${sanitized}`,
+      };
+    } finally {
+      activeDownloadPromise = null;
+    }
+  })();
+
+  return activeDownloadPromise;
 }
 
 export async function extractObservationsWithChromeNano(

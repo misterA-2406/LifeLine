@@ -1,5 +1,16 @@
-import React from 'react';
-import { Cpu, Database, Flame, HardDrive, RefreshCw, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Activity,
+  AlertCircle,
+  CheckCircle2,
+  Cpu,
+  Database,
+  Flame,
+  HardDrive,
+  RefreshCw,
+  Shield,
+  Sparkles,
+} from 'lucide-react';
 import type {
   FirebaseRuntimeStatus,
   InferenceAuditEntry,
@@ -8,6 +19,12 @@ import type {
   StorageQuotaInfo,
 } from '../../contracts';
 import type { ServerHealthInfo } from '../../hooks/useLifelineState';
+import { APP_CHECK_STATUS_DESCRIPTIONS } from '../../lib/firebase/client';
+import {
+  runFirebaseAiLogicHealthCheck,
+  type FirebaseAiHealthCheckReport,
+} from '../../lib/ai/health-check';
+import { getInferenceProvenance } from '../../lib/ai/provenance';
 
 interface TelemetryPanelProps {
   auditEntries: InferenceAuditEntry[];
@@ -57,6 +74,9 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
   onFlushSync,
   onSeedBatch,
 }) => {
+  const [healthCheckReport, setHealthCheckReport] = useState<FirebaseAiHealthCheckReport | null>(null);
+  const [isHealthChecking, setIsHealthChecking] = useState(false);
+
   const cloudAvg = averageLatency(auditEntries, 'cloud');
   const nanoAvg = averageLatency(auditEntries, 'on_device');
   const fallbackAvg = averageLatency(auditEntries, 'unavailable');
@@ -66,6 +86,12 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
     storageQuota.supported && storageQuota.quotaBytes > 0
       ? Math.min(100, Math.max(1, (storageQuota.usageBytes / storageQuota.quotaBytes) * 100))
       : 0;
+
+  const latestAudit = auditEntries[auditEntries.length - 1];
+  const latestProv = getInferenceProvenance(latestAudit);
+  const appCheckMeta =
+    APP_CHECK_STATUS_DESCRIPTIONS[firebaseStatus.appCheckStatus] ||
+    APP_CHECK_STATUS_DESCRIPTIONS.pending_site_key;
 
   return (
     <section
@@ -88,6 +114,27 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            data-testid="firebase-ai-health-check-btn"
+            disabled={isHealthChecking}
+            onClick={async () => {
+              setIsHealthChecking(true);
+              try {
+                const rep = await runFirebaseAiLogicHealthCheck({
+                  appCheckStatus: firebaseStatus.appCheckStatus,
+                });
+                setHealthCheckReport(rep);
+              } finally {
+                setIsHealthChecking(false);
+              }
+            }}
+            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] hover:border-[#D92D20] disabled:opacity-50 text-xs font-semibold text-[#B42318] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Activity className={`w-3.5 h-3.5 text-[#B42318] ${isHealthChecking ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>{isHealthChecking ? 'Running Health Check...' : 'Firebase AI Logic Health Check'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => void onProbeLocalAi()}
             className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F6F4EE] border border-[#D5CFC2] hover:border-[#0E5A50] text-xs font-semibold text-[#14191F] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
@@ -105,6 +152,43 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Firebase AI Logic Health Check Result Banner */}
+      {healthCheckReport ? (
+        <div
+          data-testid="firebase-ai-health-report"
+          className={`rounded-xl p-4 border text-xs space-y-2 ${
+            healthCheckReport.status === 'PASS'
+              ? 'bg-[#ECFDF3] border-[#A6DEC2] text-[#0F6242]'
+              : 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+            <div className="flex items-center gap-2">
+              {healthCheckReport.status === 'PASS' ? (
+                <CheckCircle2 className="w-4 h-4 text-[#0F6242]" aria-hidden="true" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-[#B42318]" aria-hidden="true" />
+              )}
+              <span>Firebase AI Logic Health Check: {healthCheckReport.status}</span>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-[11px]">
+              <span>Source: {healthCheckReport.inferenceSource}</span>
+              <span>Latency: {healthCheckReport.latencyMs} ms</span>
+              <span>App Check: {healthCheckReport.appCheckStatus}</span>
+            </div>
+          </div>
+          {healthCheckReport.status === 'FAIL' ? (
+            <p className="text-[11px] font-mono text-[#912018] bg-white/70 p-2 rounded-lg border border-[#FECDCA]/60">
+              Failure Reason: {healthCheckReport.failureReason || 'Unknown error'}
+            </p>
+          ) : (
+            <p className="text-[11px] text-[#085D3A]">
+              Verified valid response from Firebase AI Logic. Runtime proof confirmed ({healthCheckReport.inferenceSource}).
+            </p>
+          )}
+        </div>
+      ) : null}
 
       {/* 3-Column Flat Structural Diagnostics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -174,7 +258,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
             ) : null}
           </div>
 
-          <div className="pt-2.5 border-t border-[#E2DDD2] space-y-1">
+          <div className="pt-2.5 border-t border-[#E2DDD2] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 font-semibold text-[#14191F]">
                 <Flame className="w-3.5 h-3.5 text-[#D97706]" aria-hidden="true" />
@@ -203,6 +287,28 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
                     firebaseStatus.remoteConfigForceLocal
                   )} · Server ${serverHealth.geminiConfigured ? 'ready' : 'standby'}.`}
             </p>
+
+            {/* App Check Status & Plain English Explanation */}
+            <div className="pt-2 border-t border-[#E2DDD2]/70 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1 text-[11px] font-semibold text-[#14191F]">
+                  <Shield className="w-3 h-3 text-[#0E5A50]" aria-hidden="true" />
+                  <span>App Check Status:</span>
+                </span>
+                <span
+                  data-testid="appcheck-status-badge"
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border uppercase font-semibold ${appCheckMeta.badgeColor}`}
+                >
+                  {appCheckMeta.label}
+                </span>
+              </div>
+              <p
+                data-testid="appcheck-status-explanation"
+                className="text-[11px] text-[#525D69] leading-snug"
+              >
+                {appCheckMeta.explanation}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -262,6 +368,76 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
             <span>Flush Sync Queue</span>
           </button>
         </div>
+      </div>
+
+      {/* Live Inference Provenance & Resilience Telemetry Strip */}
+      <div
+        data-testid="live-provenance-telemetry-strip"
+        className="rounded-xl bg-[#F6F4EE]/60 border border-[#E2DDD2] p-4 text-xs space-y-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DDD2]/70 pb-2">
+          <span className="font-semibold text-[#14191F] flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-[#0E5A50]" aria-hidden="true" />
+            <span>Active Inference Provenance Audit</span>
+          </span>
+          <span
+            data-testid="telemetry-provenance-badge"
+            className="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-[#EDF7F4] text-[#0E5A50] border border-[#BBE0D6]"
+          >
+            {latestProv.badge}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-[11px] font-mono">
+          <div>
+            <span className="text-[#525D69] block">Actual Provider</span>
+            <span data-testid="telemetry-provider-val" className="font-semibold text-[#14191F]">
+              {latestProv.sdkProvider}
+            </span>
+          </div>
+          <div>
+            <span className="text-[#525D69] block">Model / Engine</span>
+            <span data-testid="telemetry-model-val" className="font-semibold text-[#14191F]">
+              {latestProv.model}
+            </span>
+          </div>
+          <div>
+            <span className="text-[#525D69] block">Inference Source</span>
+            <span data-testid="telemetry-source-val" className="font-semibold text-[#14191F]">
+              {latestProv.inferenceSource}
+            </span>
+          </div>
+          <div>
+            <span className="text-[#525D69] block">Requested Mode</span>
+            <span data-testid="telemetry-requested-val" className="font-semibold text-[#14191F]">
+              {latestAudit?.requestedPolicy || 'hybrid_auto'}
+            </span>
+          </div>
+          <div>
+            <span className="text-[#525D69] block">Measured Latency</span>
+            <span data-testid="telemetry-latency-val" className="font-semibold text-[#14191F]">
+              {latestAudit ? `${latestAudit.latencyMs} ms` : 'N/A'}
+            </span>
+          </div>
+          <div>
+            <span className="text-[#525D69] block">App Check / Egress</span>
+            <span data-testid="telemetry-appcheck-val" className="font-semibold text-[#14191F]">
+              {firebaseStatus.appCheckStatus}
+            </span>
+          </div>
+        </div>
+
+        {latestAudit?.fallbackChain && latestAudit.fallbackChain.length > 1 ? (
+          <div className="text-[11px] text-[#7A5E0B] font-mono bg-amber-50/70 p-2 rounded border border-amber-200/60">
+            Cascade Chain: {latestAudit.fallbackChain.join(' → ')}
+          </div>
+        ) : null}
+
+        {latestProv.fallbackReason ? (
+          <div className="text-[11px] text-[#B42318] font-mono bg-red-50/70 p-2 rounded border border-red-200/60">
+            Fallback Reason: {latestProv.fallbackReason}
+          </div>
+        ) : null}
       </div>
     </section>
   );

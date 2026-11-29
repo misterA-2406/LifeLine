@@ -1,5 +1,6 @@
 import React from 'react';
-import { X, Download, Play } from 'lucide-react';
+import { X, ExternalLink, Play, Film } from 'lucide-react';
+import { YOUTUBE_DEMO_URL, IS_YOUTUBE_PUBLISHED } from '../../config/submission';
 
 interface CinematicDemoModalProps {
   isOpen: boolean;
@@ -23,22 +24,25 @@ export const CinematicDemoModal: React.FC<CinematicDemoModalProps> = ({ isOpen, 
             <span className="w-3 h-3 rounded-full bg-[#DC2626] animate-pulse" aria-hidden="true" />
             <div>
               <h2 className="text-sm font-bold text-white tracking-wide uppercase font-mono">
-                Lifeline Hybrid · Cinematic Hackathon Demo (81s)
+                Lifeline Hybrid · Field Triage Demo
               </h2>
               <p className="text-xs text-[#94A3B8]">
-                Human voiceover narration, ducked ambient score, and real-time product footage.
+                Demonstrating on-device Gemini Nano, Firebase AI Logic, deterministic START protocol, and offline IndexedDB sync.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <a
-              href="/demo/lifeline_hybrid_cinematic_demo.mp4"
-              download="lifeline_hybrid_cinematic_demo.mp4"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E5A50] hover:bg-[#0B4941] text-white text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Download MP4</span>
-            </a>
+            {IS_YOUTUBE_PUBLISHED ? (
+              <a
+                href={YOUTUBE_DEMO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#CC0000] hover:bg-[#AA0000] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                <span>Watch on YouTube</span>
+              </a>
+            ) : null}
             <button
               type="button"
               onClick={onClose}
@@ -50,24 +54,39 @@ export const CinematicDemoModal: React.FC<CinematicDemoModalProps> = ({ isOpen, 
           </div>
         </div>
 
-        {/* Video Player Body */}
+        {/* Video Player Body / YouTube Embed */}
         <div className="relative bg-black aspect-video flex items-center justify-center">
-          <video
-            controls
-            autoPlay
-            playsInline
-            className="w-full h-full object-contain"
-            src="/demo/lifeline_hybrid_cinematic_demo.mp4"
-            poster="/video_overlays/title_scene_1.png"
-          >
-            Your browser does not support the video tag.
-          </video>
+          {IS_YOUTUBE_PUBLISHED ? (
+            <iframe
+              className="w-full h-full border-0"
+              src={YOUTUBE_DEMO_URL.replace('watch?v=', 'embed/')}
+              title="Lifeline Hybrid Video Demo"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          ) : (
+            <div className="text-center p-8 space-y-4 max-w-md">
+              <div className="w-16 h-16 rounded-2xl bg-[#0E5A50]/30 border border-[#2DD4BF]/40 flex items-center justify-center mx-auto text-[#2DD4BF]">
+                <Film className="w-8 h-8" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-semibold text-white">Cinematic Demo Video</h3>
+                <p className="text-xs text-[#94A3B8] leading-relaxed">
+                  The official video demo is being recorded and uploaded for hackathon judges.
+                  Please see <code className="text-[#2DD4BF] font-mono">docs/DEMO_SCRIPT.md</code> for the full shot-by-shot sequence.
+                </p>
+              </div>
+              <div className="text-[11px] font-mono text-[#64748B] bg-white/5 p-2.5 rounded-lg border border-white/10">
+                YouTube Link: <span className="text-[#F59E0B] font-semibold">{YOUTUBE_DEMO_URL}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Modal Footer */}
         <div className="px-6 py-3 bg-[#080E10] border-t border-white/10 flex items-center justify-between text-xs text-[#94A3B8]">
-          <span>#BuildHybridAI 2026 · Web & Chrome Track · Apache 2.0</span>
-          <span className="font-mono text-[#2DD4BF]">1080p · 30 FPS · Stereo Audio</span>
+          <span>#BuildHybridAI 2026 · Web &amp; Chrome Track · Apache 2.0</span>
+          <span className="font-mono text-[#2DD4BF]">Lifeline Hybrid · Emergency EMS Field Triage</span>
         </div>
       </div>
     </div>

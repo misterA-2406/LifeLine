@@ -12,3 +12,22 @@ coverage/
 *.tsbuildinfo
 .esbuild/
 .wrangler/
+
+# Local agent tooling (skills installed via `npx skills add`), not part of the app
+.agents/
+
+# Large media & video production assets (unnecessary for runtime or build)
+audio_mix/
+audio_scenes/
+raw_recordings/
+test_rec_dir/
+video_build/
+video_overlays/
+dev-dist/
+.aistudio/
+*.wav
+*.raw
+*.webm
+public/demo/*.mp4
+public/demo/*.webm
+app/

@@ -13,6 +13,7 @@ import type {
   LocalModelCapability,
   TriageRecord,
 } from '../../contracts';
+import { getInferenceProvenance } from '../../lib/ai/provenance';
 import type { LoadingStep } from '../../hooks/useLifelineState';
 
 interface HybridPipelineStageProps {
@@ -44,11 +45,7 @@ export const HybridPipelineStage: React.FC<HybridPipelineStageProps> = ({
       : 'Firebase AI / Cloud Gemini';
 
   const actualModeLabel = lastAudit
-    ? lastAudit.actualMode === 'cloud'
-      ? `Cloud Gemini (${lastAudit.latencyMs} ms)`
-      : lastAudit.actualMode === 'on_device'
-      ? `On-Device Nano (${lastAudit.latencyMs} ms)`
-      : `Local Parser (${lastAudit.latencyMs} ms)`
+    ? `${getInferenceProvenance(lastAudit).badge} (${lastAudit.latencyMs} ms)`
     : predictedAiPath;
 
   const steps = [

@@ -2,6 +2,7 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAI, GoogleAIBackend } from 'firebase/ai';
 import {
   initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
   ReCaptchaV3Provider,
   type AppCheck,
 } from 'firebase/app-check';
@@ -13,13 +14,13 @@ import {
   getRemoteConfig,
   type RemoteConfig,
 } from 'firebase/remote-config';
+import type { AppCheckRuntimeStatus } from '../../contracts';
 import firebaseConfig from '../../../firebase-applet-config.json';
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-export const firebaseAI = getAI(app, { backend: new GoogleAIBackend() });
 
 export const firebaseProjectInfo = {
   projectId: firebaseConfig.projectId,
@@ -27,9 +28,39 @@ export const firebaseProjectInfo = {
   authDomain: firebaseConfig.authDomain,
 };
 
+export const APP_CHECK_STATUS_DESCRIPTIONS: Record<
+  AppCheckRuntimeStatus,
+  { label: string; explanation: string; badgeColor: string }
+> = {
+  recaptcha_active: {
+    label: 'reCAPTCHA active',
+    explanation:
+      'App Check protection has been initialized with the configured reCAPTCHA provider (Enterprise or v3).',
+    badgeColor: 'text-[#0F6242] bg-[#ECFDF3] border-[#A6DEC2]',
+  },
+  debug_token_active: {
+    label: 'Debug token active',
+    explanation:
+      'Development/debug App Check mode is active. This is intended for testing, not production security.',
+    badgeColor: 'text-[#B54708] bg-[#FFFAEB] border-[#FEDF89]',
+  },
+  pending_site_key: {
+    label: 'Pending site key',
+    explanation:
+      'App Check has not been fully configured because the reCAPTCHA site key is missing.',
+    badgeColor: 'text-[#525D69] bg-[#F2F4F7] border-[#D0D5DD]',
+  },
+  initialization_error: {
+    label: 'Initialization error',
+    explanation:
+      'App Check initialization failed. Check the configuration and console for details.',
+    badgeColor: 'text-[#B42318] bg-[#FEF3F2] border-[#FECDCA]',
+  },
+};
+
 let appCheckInstance: AppCheck | null = null;
-let resolvedAppCheckStatus: 'recaptcha_active' | 'debug_token_active' | 'pending_site_key' =
-  'pending_site_key';
+let resolvedAppCheckStatus: AppCheckRuntimeStatus = 'pending_site_key';
+let appCheckWarningEmitted = false;
 
 if (typeof window !== 'undefined') {
   const debugTokenEnv = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN as string | undefined;
@@ -45,21 +76,42 @@ if (typeof window !== 'undefined') {
 
   if (siteKey.trim().length > 0) {
     try {
+      // reCAPTCHA Enterprise keys must use ReCaptchaEnterpriseProvider; classic v3 keys use
+      // ReCaptchaV3Provider. Default to Enterprise because Firebase console now issues
+      // Enterprise score-based keys for App Check.
+      const providerKind = (firebaseConfig.recaptchaProvider as string | undefined) || 'enterprise';
       appCheckInstance = initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(siteKey.trim()),
+        provider:
+          providerKind === 'v3'
+            ? new ReCaptchaV3Provider(siteKey.trim())
+            : new ReCaptchaEnterpriseProvider(siteKey.trim()),
         isTokenAutoRefreshEnabled: true,
       });
       resolvedAppCheckStatus = debugTokenEnv ? 'debug_token_active' : 'recaptcha_active';
-    } catch {
-      resolvedAppCheckStatus = 'pending_site_key';
+    } catch (err) {
+      console.warn('[Lifeline:AppCheck] Initialization error encountered.');
+      resolvedAppCheckStatus = 'initialization_error';
     }
-  } else if (debugTokenEnv) {
+  } else if (debugTokenEnv && debugTokenEnv.trim().length > 0) {
     resolvedAppCheckStatus = 'debug_token_active';
+  } else {
+    resolvedAppCheckStatus = 'pending_site_key';
+    if (!appCheckWarningEmitted) {
+      appCheckWarningEmitted = true;
+      console.warn(
+        '[Lifeline:AppCheck] App Check site key not configured; running in pending_site_key mode.'
+      );
+    }
   }
 }
 
 export const appCheck = appCheckInstance;
-export const appCheckStatus = resolvedAppCheckStatus;
+export const appCheckStatus: AppCheckRuntimeStatus = resolvedAppCheckStatus;
+
+// Firebase AI Logic MUST be created after App Check initializes. The AI SDK captures the
+// App Check provider with getImmediate({ optional: true }) at construction time; creating it
+// earlier silently disables the X-Firebase-AppCheck header on every Gemini request.
+export const firebaseAI = getAI(app, { backend: new GoogleAIBackend() });
 
 export let remoteConfig: RemoteConfig | null = null;
 if (typeof window !== 'undefined') {

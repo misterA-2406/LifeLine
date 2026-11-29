@@ -4,8 +4,10 @@ compatibility_date = "2024-11-29"
 compatibility_flags = ["nodejs_compat"]
 
 # KV namespace for triage queue persistence
+# REPLACE THESE IDs after creating namespaces in Cloudflare Dashboard:
+# Workers & Pages → KV → Create namespace → "TRIAGE_KV" (production) and "TRIAGE_KV_preview" (preview)
 kv_namespaces = [
-  { binding = "TRIAGE_KV", id = "<your-kv-namespace-id>" }
+  { binding = "TRIAGE_KV", id = "REPLACE_WITH_PRODUCTION_KV_ID", preview_id = "REPLACE_WITH_PREVIEW_KV_ID" }
 ]
 
 # Environment variables (set via wrangler secret put or dashboard)

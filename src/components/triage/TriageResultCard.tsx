@@ -12,6 +12,7 @@ import {
   type TriageRecord,
   type TriageUrgency,
 } from '../../contracts';
+import { getInferenceProvenance } from '../../lib/ai/provenance';
 
 interface TriageResultCardProps {
   record: TriageRecord;
@@ -73,12 +74,7 @@ export const TriageResultCard: React.FC<TriageResultCardProps> = ({
   const meta = TRIAGE_URGENCY_META[effective];
   const style = URGENCY_STYLES[effective];
 
-  const modeLabel =
-    audit?.actualMode === 'cloud'
-      ? 'Cloud Gemini'
-      : audit?.actualMode === 'on_device'
-      ? 'On-Device Gemini Nano'
-      : 'Local Deterministic Parser';
+  const provenance = getInferenceProvenance(audit);
 
   const handleConfirm = async () => {
     setSavingReview(true);
@@ -141,17 +137,39 @@ export const TriageResultCard: React.FC<TriageResultCardProps> = ({
           </p>
         </div>
 
-        <div className="sm:text-right space-y-1 font-mono text-xs bg-[#F6F4EE] border border-[#E2DDD2] rounded-xl px-3.5 py-2.5 shrink-0">
+        <div className="sm:text-right space-y-1.5 font-mono text-xs bg-[#F6F4EE] border border-[#E2DDD2] rounded-xl px-3.5 py-2.5 shrink-0 max-w-xs">
           <div
             data-testid="triage-inference-mode-badge"
-            className="text-[#0E5A50] font-semibold flex items-center sm:justify-end gap-1.5"
+            className={`font-semibold flex items-center sm:justify-end gap-1.5 ${
+              provenance.variant === 'server_fallback'
+                ? 'text-[#B54708]'
+                : provenance.variant === 'firebase_nano' || provenance.variant === 'firebase_cloud'
+                ? 'text-[#0E5A50]'
+                : provenance.variant === 'chrome_direct'
+                ? 'text-[#027A48]'
+                : 'text-[#475467]'
+            }`}
           >
             <Cpu className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{modeLabel}</span>
+            <span className="truncate">{provenance.badge}</span>
           </div>
           <div data-testid="triage-latency-value" className="text-[#14191F] tabular-nums">
             Measured latency: {audit ? `${audit.latencyMs} ms` : 'local'}
           </div>
+          <div className="text-[11px] text-[#525D69]">
+            Source: <span className="font-semibold text-[#14191F]">{provenance.inferenceSource}</span>
+            {audit?.requestedPolicy ? ` · Req: ${audit.requestedPolicy}` : ''}
+          </div>
+          {audit?.fallbackChain && audit.fallbackChain.length > 1 ? (
+            <div className="text-[10px] text-[#7A5E0B] truncate" title={audit.fallbackChain.join(' → ')}>
+              Cascade: {audit.fallbackChain.join(' → ')}
+            </div>
+          ) : null}
+          {provenance.fallbackReason ? (
+            <div className="text-[10px] text-[#B42318] truncate" title={provenance.fallbackReason}>
+              Reason: {provenance.fallbackReason}
+            </div>
+          ) : null}
           <div
             data-testid="triage-sync-badge"
             className={record.syncState === 'sync_error' ? 'text-[#B42318] font-semibold' : 'text-[#525D69]'}

@@ -137,10 +137,47 @@ test('Online hybrid mode cascades cleanly from Firebase AI Logic error to /api/a
 
   assert.equal(result.audit.actualMode, 'cloud');
   assert.equal(result.audit.sdkProvider, 'server_genai');
-  assert.equal(result.audit.modelOrCapability, 'gemini-4-hydrogen');
+  assert.notEqual(result.audit.sdkProvider, 'firebase_ai_logic');
   assert.ok(result.audit.fallbackReason?.includes('Firebase AI Logic API not enabled'));
+  assert.ok(result.audit.fallbackChain?.some((c) => c.includes('firebase_ai_logic (failed:')));
+  assert.ok(result.audit.fallbackChain?.some((c) => c.includes('server_genai')));
   assert.equal(result.observations.respiratoryRatePerMin.value, 36);
   assert.ok(result.cloudSummary);
+});
+
+test('Firebase AI Logic 403 Forbidden is sanitized and recorded as server_genai fallback', async () => {
+  const mockObs = createEmptyObservations('Ambulatory true', 'text', 'cloud');
+  mockObs.ambulatory = { value: true, confidence: 'explicit' };
+
+  const okFetch = (async () => {
+    return new Response(
+      JSON.stringify({
+        observations: mockObs,
+        modelUsed: 'gemini-2.5-flash',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  }) as unknown as typeof fetch;
+
+  const result = await runHybridInference({
+    recordId: 'rec-403',
+    incidentId: 'MCI-1',
+    rawInputText: 'Ambulatory true',
+    inputChannel: 'text',
+    isOnline: true,
+    simulateBlackout: false,
+    forceLocal: false,
+    fetchImpl: okFetch,
+    firebaseAiImpl: async () => {
+      throw new Error('Firebase AI Logic error: 403 Forbidden [key=AIzaSySecret123456789]');
+    },
+  });
+
+  assert.equal(result.audit.sdkProvider, 'server_genai');
+  assert.notEqual(result.audit.sdkProvider, 'firebase_ai_logic');
+  assert.ok(result.audit.fallbackReason?.includes('403 Forbidden'));
+  assert.ok(!result.audit.fallbackReason?.includes('AIzaSySecret123456789'), 'Secret API key must not leak');
+  assert.ok(result.audit.fallbackChain?.[0].includes('firebase_ai_logic (failed:'));
 });
 
 test('Online hybrid mode gracefully falls back to local parser when cloud returns 503', async () => {

@@ -7,13 +7,26 @@ export type LocalAvailabilityStatus =
   | 'downloadable'
   | 'downloading'
   | 'unavailable'
-  | 'unsupported';
+  | 'unsupported'
+  | 'error'
+  | 'unknown';
+
+export type AppCheckRuntimeStatus =
+  | 'recaptcha_active'
+  | 'debug_token_active'
+  | 'pending_site_key'
+  | 'initialization_error';
 
 export type InferenceModelId =
-  | 'gemini-4-hydrogen'
+  | 'gemini-3.5-flash-lite'
+  | 'gemini-3.8-flash'
   | 'gemini-3.1-flash-lite'
+  | 'gemini-2.5-flash'
+  | 'gemini-2.5-flash-lite'
+  | 'gemini-4-hydrogen'
   | 'gemini-nano'
-  | 'clinical-regex-fallback';
+  | 'clinical-regex-fallback'
+  | (string & {});
 
 export type InferenceSdkProvider =
   | 'firebase_ai_logic'
@@ -36,6 +49,7 @@ export interface InferenceAuditEntry {
   latencyMs: number;
   success: boolean;
   fallbackReason?: string;
+  fallbackChain?: string[];
   errorMessage?: string;
 }
 
@@ -58,7 +72,7 @@ export interface FirebaseRuntimeStatus {
   projectId: string;
   firestoreDatabaseId: string;
   aiLogicInitialized: boolean;
-  appCheckStatus: 'recaptcha_active' | 'debug_token_active' | 'pending_site_key';
+  appCheckStatus: AppCheckRuntimeStatus;
   remoteConfigForceLocal: boolean;
   remoteConfigSource: 'remote' | 'default' | 'error';
   authReady: boolean;

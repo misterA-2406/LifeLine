@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/triage/start-protocol.test.ts src/lib/triage/deterministic-parser.test.ts src/lib/triage/sanitizer.test.ts src/lib/triage/adversarial-safety.test.ts src/lib/ai/hybrid-inference.test.ts src/lib/storage/sync-engine.test.ts src/lib/firebase/firestore-payload.test.ts",
+    "test": "tsx --test src/lib/triage/start-protocol.test.ts src/lib/triage/deterministic-parser.test.ts src/lib/triage/sanitizer.test.ts src/lib/triage/adversarial-safety.test.ts src/lib/ai/hybrid-inference.test.ts src/lib/ai/provenance.test.ts src/lib/ai/health-check.test.ts src/lib/ai/chrome-nano.test.ts src/lib/ai/model-config.test.ts src/lib/storage/sync-engine.test.ts src/lib/firebase/firestore-payload.test.ts",
     "vercel-build": "vite build"
   },
   "dependencies": {

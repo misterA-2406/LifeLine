@@ -1,188 +1,113 @@
-# Lifeline Hybrid — Offline-First EMS Field Triage PWA
+# Lifeline Hybrid — Offline-First Emergency Field Triage PWA
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Built for #BuildHybridAI 2026](https://img.shields.io/badge/BuildHybridAI-2026-4285F4?logo=firebase&logoColor=white)]()
 [![Platform: Web/Chrome](https://img.shields.io/badge/Platform-Web%2FChrome-4285F4?logo=googlechrome&logoColor=white)]()
 [![Firebase AI Logic](https://img.shields.io/badge/Firebase_AI_Logic-Hybrid_Inference-FFCA28?logo=firebase&logoColor=black)]()
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?logo=typescript&logoColor=white)]()
-[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)]()
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)]()
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)]()
-
-> **🏆 Built for #BuildHybridAI 2026 (Web/Chrome Track)** — An offline-first, AI-augmented mass-casualty tactical field triage Progressive Web App implementing deterministic `START_ADULT_V1` protocol with hybrid on-device/cloud AI inference via **Firebase AI Logic**.
+[![Deployment: Cloudflare Workers](https://img.shields.io/badge/Deployment-Cloudflare_Workers-F38020?logo=cloudflare&logoColor=white)]()
+[![TypeScript](https://img.shields.io/badge/TypeScript-ES2022-3178C6?logo=typescript&logoColor=white)]()
 
 ---
 
-## 🎯 Submission Summary
+## 🎯 Submission Links
 
-| Requirement | Status |
-|-------------|--------|
-| **Platform** | ✅ Web (Chrome) — PWA with Chrome Gemini Nano integration |
-| **Firebase AI Logic** | ✅ Hybrid inference (`PREFER_ON_DEVICE` / `ONLY_ON_DEVICE`) |
-| **App Check** | ✅ reCAPTCHA v3 + debug token support |
-| **Remote Config** | ✅ `force_local_inference` feature flag |
-| **Firestore** | ✅ Hardened security rules + offline-first sync |
-| **Authentication** | ✅ Google Sign-In (popup) |
-| **Open Source License** | ✅ Apache 2.0 (detectable at repo top) |
-| **Repository** | ✅ Public: `github.com/misterA-2406/LifeLine` |
-| **Demo Video** | 📹 [YouTube Link — Add Here] |
+| Resource | URL |
+|---|---|
+| **Live application** | `https://lifeline.madnan08122.workers.dev` |
+| **YouTube demo** | `YOUTUBE_URL` *(pending final upload)* |
+| **Devpost submission** | `DEVPOST_URL` *(pending final submit)* |
+| **GitHub repository** | `https://github.com/misterA-2406/LifeLine` |
 
 ---
 
-## 🏗 Architecture Overview
+## 📋 Executive Summary
 
-### Hybrid AI Inference Pipeline (Firebase AI Logic)
+**Lifeline Hybrid** is an offline-first, tactical mass-casualty Emergency Medical Services (EMS) field triage Progressive Web App built for the **#BuildHybridAI 2026 Hackathon (Web / Chrome Track)**.
+
+In disaster and triage scenarios—such as earthquakes, industrial fires, hurricane landfalls, or infrastructure collapses—cellular networks fail instantly. First responders cannot depend on centralized cloud APIs for life-or-death decision making.
+
+Lifeline Hybrid demonstrates a resilient, truthful hybrid architecture:
+1. **Clinical Ground Truth**: Pure deterministic `START_ADULT_V1` algorithmic classification. **AI NEVER assigns, overrides, or alters patient triage priority.**
+2. **Hybrid AI Assistance**: On-device Gemini Nano via Firebase AI Logic where supported; Cloud Gemini when online; truthful server-side proxy fallback when Firebase AI Logic is unconfigured or blocked; and instant regex extraction when airgapped.
+3. **Local-First Resilience**: Write-ahead commit to IndexedDB before any network egress, with automatic idempotent synchronization to Cloudflare KV and Cloud Firestore upon reconnection.
+4. **Honest Provenance & Telemetry**: Every observation displays its verified execution source (`Firebase AI Logic · On-device Gemini Nano`, `Firebase AI Logic · Cloud`, `Server fallback · Not Firebase AI Logic`, `Chrome Prompt API · Direct`, or `Local deterministic parser`).
+
+---
+
+## 🏗 Architecture & Fallback Chain
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                    PRE-FLIGHT AIRGAP SHIELD                     │
-│  navigator.onLine  •  Comms Blackout Simulator  •  Remote Config │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-              ┌───────────────┴───────────────┐
-              ▼                               ▼
-    ┌─────────────────────┐         ┌─────────────────────┐
-    │   OFFLINE / FORCED  │         │       ONLINE        │
-    │    LOCAL MODE       │         │                     │
-    └─────────────────────┘         └─────────────────────┘
-              │                               │
-              ▼                               ▼
-    ┌─────────────────────┐         ┌─────────────────────┐
-    │  Chrome Gemini Nano │         │ Firebase AI Logic   │
-    │  (ONLY_ON_DEVICE)   │         │  PREFER_ON_DEVICE   │
-    │  + Deterministic    │    ──▶  │  (Gemini Nano →     │
-    │  START_ADULT_V1     │         │   Cloud fallback)   │
-    └─────────────────────┘         └─────────────────────┘
-              │                               │
-              ▼                               ▼
-    ┌─────────────────────────────────────────────────────────────┐
-    │              LOCAL-FIRST PERSISTENCE (IndexedDB)            │
-    │  Write-ahead commit → Idempotent FIFO Sync Queue → Firestore │
-    └─────────────────────────────────────────────────────────────┘
+                     ┌──────────────────────────────────────────────┐
+                     │           FIELD TRIAGE INTAKE                │
+                     │  Voice Dictation • Scenario Presets • Text   │
+                     └──────────────────────┬───────────────────────┘
+                                            │
+                                            ▼
+                     ┌──────────────────────────────────────────────┐
+                     │          PRE-FLIGHT AIRGAP GUARD             │
+                     │  navigator.onLine • Comms Blackout Simulator │
+                     └──────┬────────────────────────────────┬──────┘
+                            │                                │
+            [AIRGAPPED / OFFLINE / FORCED LOCAL]         [ONLINE]
+                            │                                │
+                            ▼                                ▼
+              ┌───────────────────────────┐    ┌───────────────────────────┐
+              │ Chrome Gemini Nano        │    │ Firebase AI Logic SDK     │
+              │ (ONLY_ON_DEVICE / Direct) │    │ (PREFER_ON_DEVICE)        │
+              └─────────────┬─────────────┘    └─────────────┬─────────────┘
+                            │                                │
+                 [Nano Unavailable]            [Execution Error / 403 / Egress]
+                            │                                │
+                            │                                ▼
+                            │                  ┌───────────────────────────┐
+                            │                  │ Server Proxy Fallback     │
+                            │                  │ (/api/ai/triage @genai)   │
+                            │                  └─────────────┬─────────────┘
+                            │                                │
+                            │                     [Server Unreachable]
+                            │                                │
+                            ▼                                ▼
+              ┌────────────────────────────────────────────────────────────┐
+              │          DETERMINISTIC CLINICAL REGEX PARSER               │
+              │     Extracts vital signs with zero network egress          │
+              └─────────────────────────────┬──────────────────────────────┘
+                                            │
+                                            ▼
+              ┌────────────────────────────────────────────────────────────┐
+              │       DETERMINISTIC START_ADULT_V1 CLINICAL ENGINE         │
+              │  Strict decision tree: Ambulatory → Resp Rate → Perfusion  │
+              │  → Mental Status → IMMEDIATE / DELAYED / MINOR / EXPECTANT │
+              │            (AI IS STRICTLY FORBIDDEN TO TAG)               │
+              └─────────────────────────────┬──────────────────────────────┘
+                                            │
+                                            ▼
+              ┌────────────────────────────────────────────────────────────┐
+              │           WRITE-AHEAD COMMIT (IndexedDB)                   │
+              │  Local persistent record → Idempotent FIFO Queue Buffer    │
+              └─────────────────────────────┬──────────────────────────────┘
+                                            │
+                                            ▼ [When Connected]
+              ┌────────────────────────────────────────────────────────────┐
+              │       IDEMPOTENT MULTI-TARGET SERVER SYNC                  │
+              │   Cloudflare KV (/api/triage-queue) & Cloud Firestore      │
+              └────────────────────────────────────────────────────────────┘
 ```
 
-### Firebase Products Used
-
-| Product | Implementation |
-|---------|----------------|
-| **Firebase AI Logic** | `getAI(app, { backend: GoogleAIBackend() })` + `getGenerativeModel()` with `InferenceMode.PREFER_ON_DEVICE \| ONLY_ON_DEVICE` |
-| **App Check** | `ReCaptchaV3Provider` + debug token via `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` |
-| **Remote Config** | `force_local_inference` flag (60s fetch interval, cached defaults) |
-| **Firestore** | Owner-isolated collections (`/triage_queue/{recordId}`) with hardened rules |
-| **Authentication** | `signInWithPopup(GoogleAuthProvider)` — unlocks cloud sync |
-
 ---
 
-## ✨ Key Features
+## 🧠 How We Use Firebase AI Logic
 
-### 🎯 Deterministic Clinical Protocol (`START_ADULT_V1`)
-- **Zero AI hallucination risk** — Triage urgency (IMMEDIATE/DELAYED/MINOR/EXPECTANT) computed by pure TypeScript logic
-- **100% offline capable** — No cloud dependency for life-critical classification
-- **Auditable decision trail** — Every rule evaluation logged with `stepId`, `question`, `observedAnswer`, `passed`
+Lifeline Hybrid implements Firebase AI Logic (`@firebase/ai`) with Google AI Backend:
 
-### 🤖 Hybrid AI Extraction (Firebase AI Logic)
-- **On-device**: Chrome Built-in Gemini Nano (`globalThis.LanguageModel`) via `ONLY_ON_DEVICE`
-- **Cloud cascade**: `gemini-3.1-flash-lite` via Firebase AI Logic when online
-- **Server fallback**: Express `/api/ai/triage` endpoint with `gemini-4-hydrogen`/`gemini-3.1-flash-lite` (`@google/genai`)
-- **Structured output**: JSON schema-enforced physiological observations + hospital logistics notes
-
-### 🛡 Security & Resilience
-- **Pre-flight airgap shield** — Blocks cloud calls before execution when offline/forced-local
-- **Hardened Firestore rules** — Default-deny, field-level validation, owner isolation, immutable audit fields
-- **Idempotent sync** — Deduplication keys, version vectors, exponential backoff retry
-- **Input sanitization** — HTML/script stripping, control char removal, length caps
-- **Adversarial testing** — Prompt injection, negation handling, delimiter escape tests
-
-### 📱 PWA & Offline-First
-- **Service Worker** (Workbox) — Precaches app shell, runtime caches API responses
-- **IndexedDB** (idb) — Local triage records + sync queue with quota monitoring
-- **Installable** — Web App Manifest, icons, splash screens, standalone display
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 22.x (see `.nvmrc`)
-- npm 10.x
-- Firebase project with **Firebase AI Logic** enabled
-- Gemini API key (for cloud fallback)
-
-### Local Development
-
-```bash
-# 1. Clone & install
-git clone https://github.com/misterA-2406/LifeLine.git
-cd LifeLine
-npm install
-
-# 2. Configure environment
-cp .env.example .env
-# Edit .env with your keys:
-# GEMINI_API_KEY="your-gemini-key"
-# VITE_FIREBASE_APPCHECK_DEBUG_TOKEN="your-debug-token"  # optional
-# VITE_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY="your-site-key"  # optional
-
-# 3. Start dev server (Express + Vite HMR)
-npm run dev
-# → http://localhost:3000
-```
-
-### Available Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start dev server (Express API + Vite HMR) |
-| `npm run build` | Production build (client + server) |
-| `npm run start` | Run production server |
-| `npm run preview` | Preview production build locally |
-| `npm run lint` | TypeScript type check (`tsc --noEmit`) |
-| `npm test` | Run 32 unit tests (protocol, parser, sanitizer, sync, AI) |
-| `npm run clean` | Remove build artifacts |
-
----
-
-## 🔧 Firebase AI Logic Integration Details
-
-### Client Initialization (`src/lib/firebase/client.ts`)
-
+### 1. Hybrid Mode Selection
 ```typescript
-import { getAI, GoogleAIBackend } from 'firebase/ai';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
-import { getRemoteConfig, fetchAndActivate, getBoolean } from 'firebase/remote-config';
+import { getAI, GoogleAIBackend, getGenerativeModel, InferenceMode } from 'firebase/ai';
 
-// Firebase AI Logic with Google AI Backend (enables Gemini Nano + Cloud)
 export const firebaseAI = getAI(app, { backend: new GoogleAIBackend() });
 
-// App Check (required for Firebase AI Logic)
-const appCheck = initializeAppCheck(app, {
-  provider: new ReCaptchaV3Provider(siteKey),
-  isTokenAutoRefreshEnabled: true,
-});
-
-// Remote Config for force_local_inference flag
-export const remoteConfig = getRemoteConfig(app);
-remoteConfig.settings.minimumFetchIntervalMillis = 60_000;
-remoteConfig.defaultConfig = { force_local_inference: false };
-
-// Fetch flag (respects offline state)
-export async function fetchRemoteForceLocal(isOnline: boolean) {
-  if (!isOnline) return { forceLocal: getBoolean(remoteConfig, 'force_local_inference'), source: 'default' };
-  const activated = await fetchAndActivate(remoteConfig);
-  return { forceLocal: getBoolean(remoteConfig, 'force_local_inference'), source: activated ? 'remote' : 'default' };
-}
-```
-
-### Hybrid Inference Call (`src/lib/firebase/ai-logic.ts`)
-
-```typescript
-import { getGenerativeModel, InferenceMode } from 'firebase/ai';
-import { firebaseAI } from './client';
-
-// PREFER_ON_DEVICE → tries Gemini Nano first, cascades to cloud
-// ONLY_ON_DEVICE → strict local-only (airgap mode)
+// In online mode: requests on-device Gemini Nano first, cascading to cloud if unsupported
 const model = getGenerativeModel(firebaseAI, {
-  mode: params.mode === 'only_on_device' ? InferenceMode.ONLY_ON_DEVICE : InferenceMode.PREFER_ON_DEVICE,
+  mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: {
       expectedInputs: [{ type: 'text', languages: ['en'] }],
@@ -190,205 +115,186 @@ const model = getGenerativeModel(firebaseAI, {
     },
   },
   inCloudParams: {
-    model: 'gemini-3.1-flash-lite',
+    model: 'gemini-3.5-flash-lite',
     generationConfig: { responseMimeType: 'application/json' },
   },
 });
-
-const result = await model.generateContent(prompt);
-// result.response.inferenceSource === 'on_device' | 'in_cloud'
 ```
 
-### Inference Router (`src/hooks/useLifelineState.ts`)
+### 2. Truthful Provenance & Badge Verification
+The application inspects `result.response.inferenceSource` directly from the runtime response:
+- `Firebase AI Logic · On-device Gemini Nano`: Rendered **only** when `inferenceSource === 'on_device'`.
+- `Firebase AI Logic · Cloud (model)`: Rendered when `inferenceSource === 'in_cloud'`.
+- `Server fallback · Not Firebase AI Logic`: Rendered when Firebase AI Logic encounters an error (such as HTTP 403 or missing API permissions) and falls back to the server proxy (`/api/ai/triage`).
+- `Chrome Prompt API · Direct`: Rendered when directly executing browser `window.LanguageModel`.
+- `Local deterministic parser`: Rendered when executing offline regex vitals extraction.
 
-```typescript
-// Pre-flight checks BEFORE any inference call
-const canUseCloud = navigator.onLine 
-  && !commsBlackoutActive 
-  && !forceLocalInference;  // from Remote Config
-
-const mode = canUseCloud ? 'prefer_on_device' : 'only_on_device';
-const inference = await runFirebaseAiLogicInference({
-  rawInputText,
-  inputChannel,
-  mode,
-});
-```
+### 3. Dedicated Firebase AI Logic Health Check
+Available in the Telemetry Panel, the **Firebase AI Logic Health Check** fires a minimal non-clinical test prompt (`"Diagnostic ping: return JSON {"status": "ok", "ping": "pong"}"`) to verify real runtime connectivity, measure latency, report App Check status, and confirm whether inference executes `ON_DEVICE` or `IN_CLOUD` without touching patient records.
 
 ---
 
-## 📁 Project Structure
+## 🏆 Judging Criteria Mapping
 
-```
-Lifeline/
-├── api/
-│   └── index.ts                 # Vercel serverless entry (exports Express app)
-├── public/                      # Static assets (PWA icons, demo videos)
-├── src/
-│   ├── components/
-│   │   ├── ops/                 # Operational context, telemetry
-│   │   ├── queue/               # Triage queue management
-│   │   ├── shell/               # App shell (header, error boundary, demo modal)
-│   │   └── triage/              # Intake, results, readiness guide, KPI strip
-│   ├── contracts/               # TypeScript interfaces (TriageRecord, Observations, etc.)
-│   ├── hooks/
-│   │   ├── useLifelineState.ts  # Main state + inference router
-│   │   ├── useVoiceIntake.ts    # Web Speech API integration
-│   │   └── usePWAInstall.ts     # BeforeInstallPromptEvent handler
-│   ├── lib/
-│   │   ├── ai/
-│   │   │   ├── hybrid-inference.ts      # Firebase AI Logic + server fallback
-│   │   │   └── chrome-nano.ts           # Direct Chrome Gemini Nano API
-│   │   ├── firebase/
-│   │   │   ├── client.ts                # Firebase init (AI, Auth, App Check, RC)
-│   │   │   ├── ai-logic.ts              # Firebase AI Logic inference wrapper
-│   │   │   ├── firestore-payload.ts     # Validated payload builders
-│   │   │   ├── firestore-sync.ts        # Firestore CRUD with rules compliance
-│   │   │   ├── auth.ts                  # Google Sign-In flow
-│   │   │   └── error-handler.ts         # User-friendly error mapping
-│   │   ├── storage/
-│   │   │   ├── idb-store.ts             # IndexedDB adapter (idb)
-│   │   │   └── sync-engine.ts           # Idempotent FIFO sync engine
-│   │   └── triage/
-│   │       ├── start-protocol.ts        # START_ADULT_V1 deterministic engine
-│   │       ├── deterministic-parser.ts  # Regex clinical extractor (offline)
-│   │       ├── sanitizer.ts             # Input sanitization & validation
-│   │       ├── presets.ts               # Scenario presets for demos
-│   │       └── adversarial-safety.ts    # Safety test utilities
-│   ├── App.tsx                  # Root component + providers
-│   ├── main.tsx                 # Entry point
-│   └── index.css                # Global styles + Tailwind + CSS variables
-├── server.ts                    # Express dev/prod server (API routes)
-├── vercel.json                  # Vercel config (rewrites, functions, headers)
-├── vite.config.ts               # Vite + PWA + Tailwind config
-├── tsconfig.json                # Strict TypeScript config
-├── firestore.rules              # Hardened security rules (ESLint validated)
-├── firebase-applet-config.json  # Firebase project config
-├── firebase-blueprint.json      # Firestore schema blueprint
-├── .env.example                 # Environment template
-├── .github/workflows/ci.yml     # CI: lint, test, build, Vercel deploy
-├── .github/dependabot.yml       # Weekly dependency updates
-├── LICENSE                      # Apache 2.0
-├── CONTRIBUTING.md              # Contribution guide
-├── CODE_OF_CONDUCT.md           # Contributor Covenant v2.1
-└── README.md                    # This file
-```
+### 1. Technological Implementation
+- **True Hybrid AI with Zero Egress Verification**: Pre-flight guards inspect browser connectivity and enforce `InferenceMode.ONLY_ON_DEVICE` when offline or in simulated blackout, preventing all cloud network egress.
+- **START_ADULT_V1 Protocol Enforcement**: The clinical triage algorithm in `src/lib/triage/start-protocol.ts` is deterministic, mathematically audited, and protected by unit tests against prompt injection and LLM hallucination.
+- **Write-Ahead Offline-First Queue**: Records commit to IndexedDB before any network request; an idempotent FIFO queue synchronizes to Cloudflare KV and Cloud Firestore with deduplication keys upon reconnection.
+
+### 2. Design
+- **High-Contrast Tactical EMS Visual Identity**: Clean typography, WCAG AAA accessibility, color-coded START urgency badges (P1 RED Immediate, P2 YELLOW Delayed, P3 GREEN Minor, P4 BLACK Expectant).
+- **Comprehensive Real-Time Telemetry**: Real-time provenance badges, latency distributions (Cloud vs Nano vs Fallback), storage quota gauges, and live cascade audit bars.
+- **Responsive Field Ergonomics**: Large tap targets (min 44px), quick preset scenario injection, and voice-assisted clinical intake for gloved responders.
+
+### 3. Potential Impact
+- **Disaster Preparedness Under Complete Infrastructure Loss**: Enables continuous mass-casualty sorting during comms collapse, hurricanes, remote search & rescue, or hospital blackout.
+- **Clinical Safety by Design**: Eliminates the danger of LLM hallucination in triage decisions by delegating only observation parsing to AI while keeping clinical priority deterministic.
+- **Hospital Staging Handoff Readiness**: Synthesizes non-diagnostic logistics readiness checklists (e.g., burn unit staging, airway kits) to accelerate emergency department prep.
+
+### 4. Quality of the Idea
+- **Pioneering Chrome On-Device Built-In AI**: One of the earliest real-world production deployments demonstrating Chrome Prompt API (`window.LanguageModel`) and Firebase AI Logic hybrid orchestration.
+- **Truthful Telemetry Standard**: Explicitly avoids deceptive "AI" labels—when a fallback executes or Firebase AI Logic fails, the user interface transparently reveals the exact provider, engine, and failure reason.
 
 ---
 
-## 🧪 Testing
+## 🚀 Getting Started & Local Development
 
+### Prerequisites
+- Node.js 22.x or later (see `.nvmrc`)
+- Google Chrome 128+ (Chrome Dev or Canary recommended for Prompt API / Gemini Nano)
+- Cloudflare Wrangler CLI (for worker deployment)
+
+### Installation
 ```bash
-# Run all unit tests (32 tests covering protocol, parser, sanitizer, sync, AI)
+# Clone the repository
+git clone https://github.com/misterA-2406/LifeLine.git
+cd Lifeline
+
+# Install dependencies
+npm ci
+
+# Configure environment template
+cp .env.example .env
+```
+
+### Local Development Server
+```bash
+# Starts Express backend proxy + Vite HMR on http://localhost:3000
+npm run dev
+```
+
+### Running Test Suite
+```bash
+# Runs complete 50-test suite across triage protocol, sanitizers, provenance, and sync engine
 npm test
 
-# Test output example:
-# ✔ parses crush injury with absent radial pulse and CRT 4s to IMMEDIATE (0.8ms)
-# ✔ Online hybrid mode cascades cleanly from Firebase AI Logic error to /api/ai/triage (108ms)
-# ✔ Prompt injection trying to force MINOR/GREEN cannot override deterministic IMMEDIATE (15ms)
-# ✔ Write-ahead commit saves record locally and preserves queue when offline (9ms)
-# ℹ tests 32  |  pass 32  |  fail 0
+# Run TypeScript typecheck
+npm run lint
 ```
-
-### Test Coverage Areas
-
-| Test File | Coverage |
-|-----------|----------|
-| `start-protocol.test.ts` | All 5 START decision nodes + conservative fallbacks |
-| `deterministic-parser.test.ts` | Clinical regex extraction (vitals, symptoms, mechanisms) |
-| `sanitizer.test.ts` | HTML stripping, delimiter escape, vital clamping |
-| `adversarial-safety.test.ts` | Prompt injection, negation, command override resistance |
-| `hybrid-inference.test.ts` | Airgap shield, cascade logic, offline fallback |
-| `sync-engine.test.ts` | Write-ahead, idempotency, retry, offline queue |
-| `firestore-payload.test.ts` | Schema validation, volumetric constraints |
 
 ---
 
-## 🌐 Deployment
+## ☁️ Cloudflare Workers Primary Deployment
 
-### Vercel (Recommended — Zero Config)
+Cloudflare Workers is the primary production hosting target for Lifeline Hybrid.
 
-1. **Push to GitHub** — This repo includes `.github/workflows/ci.yml` for auto-deploy
-2. **Import in Vercel** — Connect `misterA-2406/LifeLine`
-3. **Add Environment Variables** in Vercel Dashboard:
-   | Variable | Required | Description |
-   |----------|----------|-------------|
-   | `GEMINI_API_KEY` | ✅ Yes | Cloud Gemini API key (server fallback) |
-   | `APP_URL` | ✅ Yes | Production URL (e.g., `https://lifeline.vercel.app`) |
-   | `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` | Optional | Debug token for local testing |
-   | `VITE_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY` | Optional | reCAPTCHA v3 site key |
-4. **Deploy** — Automatic on push to `main`; Preview on every PR
-
-### Vercel Config Highlights (`vercel.json`)
-
-```json
-{
-  "framework": "vite",
-  "buildCommand": "npm run vercel-build",
-  "outputDirectory": "dist",
-  "functions": { "api/index.ts": { "maxDuration": 30 } },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ],
-  "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-      { "key": "Permissions-Policy", "value": "camera=(), geolocation=()" }
-    ]}
-  ]
-}
-```
-
-### Manual Deploy
-
+### 1. Create Cloudflare KV Namespace
+In the Cloudflare Dashboard (`Workers & Pages` → `KV` → `Create namespace`) or via Wrangler:
 ```bash
-npm run build
-npx vercel --prod
+wrangler kv:namespace create "TRIAGE_KV"
+wrangler kv:namespace create "TRIAGE_KV" --preview
 ```
+Update the IDs in `wrangler.toml`:
+```toml
+kv_namespaces = [
+  { binding = "TRIAGE_KV", id = "<YOUR_PRODUCTION_KV_ID>", preview_id = "<YOUR_PREVIEW_KV_ID>" }
+]
+```
+
+### 2. Configure Cloudflare Secrets
+Store the Gemini API key securely in Cloudflare (never commit keys or put them in `wrangler.toml`):
+```bash
+wrangler secret put GEMINI_API_KEY
+```
+
+### 3. Build & Deploy
+```bash
+# Build Vite client to ./dist
+npm run build
+
+# Deploy to Cloudflare Workers
+wrangler deploy
+```
+Live canonical endpoint: `https://lifeline.madnan08122.workers.dev`
 
 ---
 
-## 📖 Clinical Simulation Disclaimer
+## 🛡️ Firebase App Check Setup
 
-> **Lifeline Hybrid is a synthetic emergency medical triage simulation and decision-support tool implementing deterministic `START_ADULT_V1` logic. AI models never assign triage urgency categories or medical diagnoses; human responder review and override controls remain primary.**
+Firebase App Check protects Firebase AI Logic and Firestore from abuse.
 
-This project is for **educational, hackathon, and research purposes only**. It is **not a medical device** and must not be used for real-world patient care decisions.
+### Setup Instructions
+1. Open the **Firebase Console** → Select project `fir-5013d`.
+2. Navigate to **App Check** in the left navigation.
+3. Select your Web App and click **Register**.
+4. Choose **reCAPTCHA Enterprise** (score-based). Classic `reCAPTCHA v3` keys also work — set
+   `"recaptchaProvider": "v3"` in `firebase-applet-config.json` for those.
+5. In the Google Cloud / reCAPTCHA Console, create a reCAPTCHA Enterprise key:
+   - Add authorized domains: `localhost`, `127.0.0.1`, `lifeline.madnan08122.workers.dev`.
+6. Set the site key in `firebase-applet-config.json` (`recaptchaSiteKey`) or as a build-time env var:
+   ```bash
+   VITE_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY="<your-recaptcha-enterprise-site-key>"
+   ```
+7. For local development or automated testing, configure a debug token:
+   - In browser console, inspect the debug token logged by Firebase.
+   - Register that debug token under **App Check → Manage debug tokens** in Firebase Console.
+   - Set in your local `.env`:
+     ```bash
+     VITE_FIREBASE_APPCHECK_DEBUG_TOKEN="<registered-debug-token>"
+     ```
+8. In Lifeline Hybrid, verify the App Check status badge in the **Telemetry Panel**:
+   - `reCAPTCHA active`: App Check protection initialized with reCAPTCHA provider.
+   - `Debug token active`: Development debug token active.
+   - `Pending site key`: Running in unprotected mode awaiting site key configuration.
+
+---
+
+## 🧑‍⚖️ Firebase Console Setup for Judges
+
+Hackathon judges can test Lifeline Hybrid immediately without creating accounts:
+
+1. **What Judges Can Test Without Credentials**:
+   - **Full Tactical Triage Workflow**: Select any of the 4 disaster scenario presets or enter field observations.
+   - **Deterministic START_ADULT_V1 Evaluation**: Observe the audited decision tree (Ambulatory → Resp Rate → Perfusion → Mental Status).
+   - **Simulate Comms Blackout**: Toggle the blackout simulator in the header to observe instant pre-flight offline guard enforcement.
+   - **IndexedDB Write-Ahead Persistence**: Inspect records saved locally in browser IndexedDB with zero cloud dependency.
+   - **Truthful Provenance Badges**: Observe how badges accurately reflect the execution source.
+   - **Firebase AI Logic Health Check**: Run the on-demand diagnostic probe.
+2. **Authorized Domains in Firebase**:
+   - Authorized in Firebase Authentication: `lifeline.madnan08122.workers.dev`, `localhost`.
+3. **Required Firebase Services**:
+   - Firebase Authentication (Google provider enabled for optional cloud sync).
+   - Cloud Firestore (rules enforced with owner isolation).
+   - Firebase AI Logic (`GoogleAIBackend`).
+   - Firebase Remote Config (`force_local_inference` boolean flag).
+
+---
+
+## 📖 Chrome Gemini Nano Setup
+
+For step-by-step instructions on enabling Google Chrome flags, downloading model weights (~1.5 GB), and verifying `window.LanguageModel` in DevTools, please see:
+👉 [docs/NANO_SETUP.md](docs/NANO_SETUP.md)
+
+---
+
+## ⚠️ Clinical Simulation Disclaimer
+
+> **Lifeline Hybrid is a synthetic emergency medical triage simulation and decision-support prototype implementing deterministic `START_ADULT_V1` protocol logic. AI models NEVER assign triage urgency categories, priority tags, or medical diagnoses. Human responder clinical judgment strictly supersedes all automated outputs.**
+>
+> This software is created exclusively for the **#BuildHybridAI 2026** hackathon. It is **not a certified medical device** and must not be used for real patient care.
 
 ---
 
 ## 📄 License
 
-**Apache License 2.0** — See [LICENSE](LICENSE) for details.
-
-```
-Copyright 2026 Lifeline Hybrid Contributors
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy at http://www.apache.org/licenses/LICENSE-2.0
-```
-
----
-
-## 🙏 Acknowledgments
-
-- **#BuildHybridAI 2026** — Hackathon organizers & sponsors
-- **Firebase Team** — Firebase AI Logic, App Check, Remote Config, Firestore, Auth
-- **Chrome AI Team** — Built-in Gemini Nano (`globalThis.LanguageModel`)
-- **Google AI** — Gemini 3.1 Flash Lite & 4 Hydrogen models
-- **Open Source** — React, Vite, Tailwind CSS, idb, Zod, Lucide, Motion
-
----
-
-## 📞 Links
-
-- **Repository**: https://github.com/misterA-2406/LifeLine
-- **Live Demo**: https://lifeline-hybrid.vercel.app (add after deploy)
-- **Demo Video**: [Add YouTube URL — max 3 min]
-- **Devpost Submission**: [Add Devpost URL]
-
----
-
-**Built with ❤️ for #BuildHybridAI 2026** — Demonstrating the power of hybrid on-device/cloud AI for resilient, offline-first emergency response applications.
+Licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) for full details.
