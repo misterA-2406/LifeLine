@@ -1,59 +1,69 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-echo "Starting 1080p browser capture with playwright-cli..."
+DEMO_URL="${DEMO_URL:-https://lifeline.madnan08122.workers.dev}"
+OUT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/raw_recordings"
+mkdir -p "$OUT_DIR"
 
-# Close any existing sessions
+echo "Starting 1080p browser capture with playwright-cli against $DEMO_URL..."
+
 playwright-cli close-all 2>/dev/null || true
 
-# Open and resize to full 1080p
-playwright-cli open http://localhost:3000
+playwright-cli open "$DEMO_URL"
 playwright-cli resize 1920 1080
 
-# Start 1080p 30fps recording with animated cursor
-playwright-cli video-start /app/applet/raw_browser.webm --size=1920x1080 --fps=30 --cursor
+playwright-cli video-start "$OUT_DIR/raw_browser.webm" --size=1920x1080 --fps=30 --cursor
 
-# Scene 2 (8.5s - 17.0s): Dashboard overview
-echo "Recording Scene 2: Dashboard Overview..."
-sleep 8.5
-
-# Scene 3 (17.0s - 27.5s): Field Intake
-echo "Recording Scene 3: Patient Intake..."
-playwright-cli click 'button:has-text("Industrial Fire")'
-sleep 3.0
-playwright-cli click 'button:has-text("+ RR > 30")'
-sleep 7.0
-
-# Scene 4 (27.5s - 40.0s): Triage Execution & Deterministic Gate
-echo "Recording Scene 4: Instant Triage Processing..."
-playwright-cli click 'button:has-text("Process Instant Triage")'
+# Pillar 1: Authenticated Hybrid Ready State
+echo "Scene 2: Authenticated Hybrid Ready State..."
 sleep 12.0
 
-# Scene 5 (40.0s - 52.0s): Simulate Blackout & Resilient Sync
-echo "Recording Scene 5: Blackout Simulation..."
-playwright-cli click 'button:has-text("Simulate Blackout")'
-sleep 3.5
-playwright-cli click 'button:has-text("Seed 4-Casualty Drill")'
-sleep 3.5
-echo "Recording Scene 5b: Restoring Communications..."
-playwright-cli click 'button:has-text("Restore Comms")'
-sleep 4.5
+# Pillar 2: Hybrid Edge-to-Cloud AI (Industrial Fire / Burn)
+echo "Scene 3: Triggering Industrial Fire / Burn preset..."
+playwright-cli click 'button[data-testid="preset-btn-mass_casualty_burn"]'
+sleep 2.5
+playwright-cli click 'button[data-testid="intake-submit-btn"]'
+sleep 16.0
 
-# Scene 6 (52.0s - 63.0s): Audit Trail & Supervisor Controls
-echo "Recording Scene 6: Traceable Decisions..."
-playwright-cli mousewheel 0 650
-sleep 10.5
+# Pillar 3: Deterministic START_ADULT_V1 & Supervisor Override
+echo "Scene 4: Supervisor Confirm & Override..."
+playwright-cli click 'button[data-testid="review-confirm-btn"]'
+sleep 2.5
+playwright-cli click 'button[data-testid="review-override-btn"]'
+sleep 1.5
+playwright-cli fill 'input[data-testid="review-override-reason"]' 'Re-evaluation: Airway repositioned, RR stabilized to 24/min'
+sleep 2.0
+playwright-cli click 'button[data-testid="review-override-submit"]'
+sleep 8.0
 
-# Scene 7 (63.0s - 73.0s): Resilience Diagnostics
-echo "Recording Scene 7: Resilience & AI Architecture..."
-playwright-cli mousewheel 0 -650
-sleep 0.5
-playwright-cli click 'button:has-text("Resilience & AI")'
-sleep 9.5
+# Pillar 4: Comms Blackout & IndexedDB -> Cloud Firestore Sync
+echo "Scene 5: Comms Blackout Simulation..."
+playwright-cli click 'button[data-testid="simulate-offline-toggle"]'
+sleep 2.5
+playwright-cli click 'button[data-testid="preset-btn-cardiac_shock"]'
+sleep 1.5
+playwright-cli click 'button[data-testid="intake-submit-btn"]'
+sleep 7.0
+echo "Scene 5b: Restoring Comms for automatic Cloud Firestore sync..."
+playwright-cli click 'button[data-testid="simulate-offline-toggle"]'
+sleep 6.0
 
-# Stop video recording and close
+# Pillar 5: Runtime Telemetry & Enforced App Check
+echo "Scene 6: Runtime Telemetry, App Check & Firebase AI Health Check..."
+playwright-cli mousewheel 0 700
+sleep 6.0
+playwright-cli click 'button[data-testid="firebase-ai-health-check-btn"]'
+sleep 8.0
+
+# Tactical Triage Queue
+echo "Scene 7: Tactical Triage Queue..."
+playwright-cli mousewheel 0 -700
+sleep 1.0
+playwright-cli click 'button:has-text("Triage Queue")'
+sleep 8.0
+
 echo "Stopping recording..."
 playwright-cli video-stop
 playwright-cli close
 
-echo "Browser recording complete! Saved to /app/applet/raw_browser.webm"
+echo "Browser recording complete! Saved to $OUT_DIR/raw_browser.webm"

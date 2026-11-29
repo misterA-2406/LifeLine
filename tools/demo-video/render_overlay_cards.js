@@ -1,17 +1,46 @@
 import fs from 'node:fs';
-import { chromium } from '/usr/local/share/bun-global/node_modules/playwright-core/index.mjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DEMO_SCENES } from './generate_narration.js';
 
-const overlaysDir = './video_overlays';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const overlaysDir = path.join(__dirname, 'video_overlays');
 fs.mkdirSync(overlaysDir, { recursive: true });
 
+async function loadChromium() {
+  for (const mod of [
+    'playwright',
+    'playwright-core',
+    '/usr/local/share/bun-global/node_modules/playwright-core/index.mjs',
+  ]) {
+    try {
+      const m = await import(mod);
+      if (m?.chromium) return m.chromium;
+    } catch {
+      // try next
+    }
+  }
+  throw new Error(
+    'Playwright not found. Install locally with: npm install --no-save playwright'
+  );
+}
+
 async function renderOverlays() {
-  const browser = await chromium.launch({
+  const chromium = await loadChromium();
+  const launchOpts = {
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  });
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  };
+  if (process.env.CHROME_PATH) {
+    launchOpts.executablePath = process.env.CHROME_PATH;
+  } else if (process.env.CHROME_CHANNEL) {
+    launchOpts.channel = process.env.CHROME_CHANNEL;
+  }
+
+  const browser = await chromium.launch(launchOpts);
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 
-  // 1. Scene 1 Full Title Card
+  // 1. Scene 1 Full Intro Title Card
   const scene1Html = `
     <!DOCTYPE html>
     <html>
@@ -35,7 +64,7 @@ async function renderOverlays() {
         .grid {
           position: absolute;
           inset: 0;
-          background-image: 
+          background-image:
             linear-gradient(to right, rgba(20, 184, 166, 0.04) 1px, transparent 1px),
             linear-gradient(to bottom, rgba(20, 184, 166, 0.04) 1px, transparent 1px);
           background-size: 60px 60px;
@@ -43,24 +72,24 @@ async function renderOverlays() {
         }
         .pulse-circle {
           position: absolute;
-          width: 600px;
-          height: 600px;
+          width: 620px;
+          height: 620px;
           border-radius: 50%;
-          border: 1px solid rgba(220, 38, 38, 0.15);
+          border: 1px solid rgba(220, 38, 38, 0.16);
           box-shadow: 0 0 80px rgba(220, 38, 38, 0.08);
         }
         .container {
           position: relative;
           z-index: 10;
           text-align: center;
-          max-width: 1400px;
+          max-width: 1460px;
           padding: 0 40px;
         }
         .pill {
           display: inline-flex;
           align-items: center;
           gap: 10px;
-          padding: 8px 22px;
+          padding: 9px 24px;
           background: rgba(14, 90, 80, 0.25);
           border: 1px solid rgba(20, 184, 166, 0.45);
           border-radius: 9999px;
@@ -79,7 +108,7 @@ async function renderOverlays() {
           box-shadow: 0 0 10px #DC2626;
         }
         h1 {
-          font-size: 82px;
+          font-size: 84px;
           font-weight: 800;
           letter-spacing: -0.02em;
           line-height: 1.08;
@@ -87,14 +116,12 @@ async function renderOverlays() {
           margin-bottom: 24px;
           text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8);
         }
-        h1 span {
-          color: #F87171;
-        }
+        h1 span { color: #F87171; }
         p.sub {
           font-size: 30px;
           font-weight: 400;
           color: #94A3B8;
-          max-width: 980px;
+          max-width: 1040px;
           margin: 0 auto 44px;
           line-height: 1.4;
         }
@@ -102,23 +129,16 @@ async function renderOverlays() {
           display: inline-flex;
           align-items: center;
           gap: 28px;
-          padding: 14px 32px;
+          padding: 15px 34px;
           background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.09);
           border-radius: 14px;
           font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
           font-size: 14px;
           color: #CBD5E1;
         }
-        .meta-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-        .meta-item strong {
-          color: #38BDF8;
-          font-weight: 600;
-        }
+        .meta-item { display: flex; align-items: center; gap: 8px; }
+        .meta-item strong { color: #38BDF8; font-weight: 600; }
       </style>
     </head>
     <body>
@@ -127,21 +147,21 @@ async function renderOverlays() {
       <div class="container">
         <div class="pill">
           <div class="pill-dot"></div>
-          #BuildHybridAI 2026 · Web & Chrome Track
+          #BuildHybridAI 2026 · Web / Chrome Track
         </div>
         <h1>WHEN COMMUNICATIONS <span>FAIL</span></h1>
-        <p class="sub">Offline-First Emergency Field Triage & Hybrid AI Architecture</p>
+        <p class="sub">Lifeline Hybrid — Offline-First Field Triage &amp; Edge-to-Cloud AI</p>
         <div class="meta-strip">
-          <div class="meta-item"><span>ENGINE:</span> <strong>DETERMINISTIC START_ADULT_V1</strong></div>
-          <div class="meta-item"><span>LOCAL AI:</span> <strong>CHROME GEMINI NANO</strong></div>
-          <div class="meta-item"><span>CLOUD:</span> <strong>FIREBASE AI & FIRESTORE</strong></div>
+          <div class="meta-item"><span>PROTOCOL:</span> <strong>START_ADULT_V1</strong></div>
+          <div class="meta-item"><span>EDGE AI:</span> <strong>GEMINI NANO (ON_DEVICE)</strong></div>
+          <div class="meta-item"><span>CLOUD &amp; SECURITY:</span> <strong>FIREBASE AI · FIR-5013D · APP CHECK</strong></div>
         </div>
       </div>
     </body>
     </html>
   `;
   await page.setContent(scene1Html);
-  await page.screenshot({ path: `${overlaysDir}/title_scene_1.png` });
+  await page.screenshot({ path: path.join(overlaysDir, 'title_scene_1.png') });
   console.log('✓ Rendered title_scene_1.png');
 
   // 2. Scene 8 Full Outro Card
@@ -168,7 +188,7 @@ async function renderOverlays() {
         .grid {
           position: absolute;
           inset: 0;
-          background-image: 
+          background-image:
             linear-gradient(to right, rgba(20, 184, 166, 0.05) 1px, transparent 1px),
             linear-gradient(to bottom, rgba(20, 184, 166, 0.05) 1px, transparent 1px);
           background-size: 60px 60px;
@@ -177,7 +197,7 @@ async function renderOverlays() {
           position: relative;
           z-index: 10;
           text-align: center;
-          max-width: 1500px;
+          max-width: 1540px;
           padding: 0 40px;
         }
         .badge {
@@ -191,23 +211,22 @@ async function renderOverlays() {
           letter-spacing: 0.14em;
           text-transform: uppercase;
           color: #2DD4BF;
-          margin-bottom: 28px;
+          margin-bottom: 26px;
         }
         h1 {
-          font-size: 96px;
+          font-size: 94px;
           font-weight: 800;
           letter-spacing: -0.03em;
           color: #FAF8F5;
-          margin-bottom: 24px;
+          margin-bottom: 18px;
           text-shadow: 0 4px 40px rgba(0, 0, 0, 0.8);
         }
         .quote {
-          font-size: 38px;
+          font-size: 34px;
           font-weight: 600;
           letter-spacing: 0.04em;
           text-transform: uppercase;
-          color: #F8FAFC;
-          margin-bottom: 56px;
+          margin-bottom: 48px;
           background: linear-gradient(135deg, #FAF8F5 0%, #94A3B8 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
@@ -216,15 +235,15 @@ async function renderOverlays() {
           display: flex;
           gap: 20px;
           justify-content: center;
-          margin-bottom: 48px;
+          margin-bottom: 42px;
         }
         .card {
-          padding: 16px 24px;
+          padding: 18px 22px;
           background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(255, 255, 255, 0.09);
+          border: 1px solid rgba(255, 255, 255, 0.1);
           border-radius: 12px;
           text-align: left;
-          width: 320px;
+          width: 340px;
         }
         .card-num {
           font-family: ui-monospace, SFMono-Regular, monospace;
@@ -236,13 +255,26 @@ async function renderOverlays() {
           font-size: 16px;
           font-weight: 700;
           color: #FAF8F5;
-          margin-bottom: 4px;
+          margin-bottom: 6px;
         }
         .card-desc {
           font-size: 13px;
           color: #94A3B8;
-          line-height: 1.35;
+          line-height: 1.4;
         }
+        .links {
+          display: inline-flex;
+          gap: 28px;
+          padding: 12px 28px;
+          background: rgba(15, 23, 26, 0.85);
+          border: 1px solid rgba(45, 212, 191, 0.3);
+          border-radius: 12px;
+          font-family: ui-monospace, SFMono-Regular, monospace;
+          font-size: 14px;
+          color: #E2E8F0;
+          margin-bottom: 20px;
+        }
+        .links strong { color: #2DD4BF; }
         .footer {
           font-size: 14px;
           color: #64748B;
@@ -253,79 +285,47 @@ async function renderOverlays() {
     <body>
       <div class="grid"></div>
       <div class="container">
-        <div class="badge">MISSION VERIFIED · COMPETITION SUBMISSION</div>
+        <div class="badge">LIVE VERIFIED RUNTIME · #BUILDHYBRIDAI 2026</div>
         <h1>LIFELINE HYBRID</h1>
         <div class="quote">“When communications fail, care continues.”</div>
         <div class="cards">
           <div class="card">
-            <div class="card-num">01 / LOCAL RESILIENCE</div>
-            <div class="card-title">IndexedDB Write-Ahead</div>
-            <div class="card-desc">Zero data loss during full blackout. Local operations persist unconditionally.</div>
+            <div class="card-num">01 / HYBRID AI (FIREBASE/AI)</div>
+            <div class="card-title">Nano + Cloud Gemini</div>
+            <div class="card-desc">InferenceMode.PREFER_ON_DEVICE runs gemini-nano on-device and gemini-3.5-flash-lite in cloud.</div>
           </div>
           <div class="card">
-            <div class="card-num">02 / CLINICAL GOVERNANCE</div>
-            <div class="card-title">Deterministic Protocol</div>
-            <div class="card-desc">START algorithm governs all tags. AI extracts observations, never assigns tags.</div>
+            <div class="card-num">02 / CLINICAL SAFETY</div>
+            <div class="card-title">START_ADULT_V1 &amp; Override</div>
+            <div class="card-desc">Deterministic rule path assigns P1 RED Tag; supervisor confirm &amp; override require justification.</div>
           </div>
           <div class="card">
-            <div class="card-num">03 / CONFLICT-FREE SYNC</div>
-            <div class="card-title">Firestore Reconnect</div>
-            <div class="card-desc">Idempotent queue flush automatically synchronizes with disaster command center.</div>
+            <div class="card-num">03 / BLACKOUT RESILIENCE</div>
+            <div class="card-title">IndexedDB → Firestore</div>
+            <div class="card-desc">Zero-egress Airgap Shield writes ahead to IndexedDB and auto-syncs to Cloud Firestore on reconnect.</div>
           </div>
           <div class="card">
-            <div class="card-num">04 / TRACEABILITY</div>
-            <div class="card-title">Immutable Audit Trail</div>
-            <div class="card-desc">Full decision path recorded; supervisor overrides require documented justification.</div>
+            <div class="card-num">04 / ENFORCED SECURITY</div>
+            <div class="card-title">App Check &amp; Auth (fir-5013d)</div>
+            <div class="card-desc">Firebase Auth isolation, enforced reCAPTCHA Enterprise App Check, and live provenance telemetry.</div>
           </div>
         </div>
-        <div class="footer">#BuildHybridAI 2026 · Built with Chrome Built-in AI & Firebase</div>
+        <div class="links">
+          <span>LIVE: <strong>https://lifeline.madnan08122.workers.dev</strong></span>
+          <span>FIREBASE: <strong>fir-5013d</strong></span>
+          <span>REPO: <strong>github.com/misterA-2406/LifeLine</strong></span>
+        </div>
+        <div class="footer">#BuildHybridAI 2026 · Web / Chrome Track · Apache 2.0</div>
       </div>
     </body>
     </html>
   `;
   await page.setContent(scene8Html);
-  await page.screenshot({ path: `${overlaysDir}/title_scene_8.png` });
+  await page.screenshot({ path: path.join(overlaysDir, 'title_scene_8.png') });
   console.log('✓ Rendered title_scene_8.png');
 
-  // 3. Lower-Third Badges for Scenes 2 to 7 (Transparent PNGs)
-  const lowerThirds = [
-    {
-      id: 2,
-      step: '01 · PLATFORM ARCHITECTURE',
-      title: 'LIFELINE HYBRID',
-      sub: 'Offline-first emergency triage and field decision support'
-    },
-    {
-      id: 3,
-      step: '02 · FIELD INTAKE',
-      title: 'CAPTURE FIELD OBSERVATIONS',
-      sub: 'Structured vital findings • Mass-casualty scenario presets • Voice dictation'
-    },
-    {
-      id: 4,
-      step: '03 · CLINICAL INTEGRITY',
-      title: 'DETERMINISTIC TRIAGE PROTOCOL',
-      sub: 'AI organizes observations • Hard START algorithm assigns priority'
-    },
-    {
-      id: 5,
-      step: '04 · AIRGAP RESILIENCE',
-      title: 'CONNECTIVITY LOST → RESTORED',
-      sub: 'Local operations continue • Write-ahead commit • Seamless sync'
-    },
-    {
-      id: 6,
-      step: '05 · AUDIT & GOVERNANCE',
-      title: 'TRACEABLE DECISIONS',
-      sub: 'Full rule execution trace • Mandatory supervisor override justification'
-    },
-    {
-      id: 7,
-      step: '06 · HYBRID ARCHITECTURE',
-      title: 'RESILIENCE BY DESIGN',
-      sub: 'Chrome Gemini Nano • Firebase AI Logic • Firestore & IndexedDB'
-    }
-  ];
+  // 3. Lower-Third Badges for UI Scenes 2 to 7 (Transparent PNGs)
+  const lowerThirds = DEMO_SCENES.filter((s) => s.kind === 'ui');
 
   for (const lt of lowerThirds) {
     const badgeHtml = `
@@ -345,19 +345,19 @@ async function renderOverlays() {
           }
           .lower-third {
             position: absolute;
-            left: 48px;
-            bottom: 48px;
+            left: 44px;
+            bottom: 40px;
             background: rgba(14, 20, 24, 0.92);
             backdrop-filter: blur(16px);
             border: 1.5px solid rgba(20, 184, 166, 0.35);
             border-left: 6px solid #14B8A6;
             border-radius: 16px;
-            padding: 20px 32px;
+            padding: 18px 30px;
             box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
             display: inline-flex;
             flex-direction: column;
-            gap: 6px;
-            max-width: 900px;
+            gap: 5px;
+            max-width: 960px;
           }
           .step-pill {
             font-family: ui-monospace, SFMono-Regular, monospace;
@@ -368,15 +368,15 @@ async function renderOverlays() {
             color: #2DD4BF;
           }
           .title {
-            font-size: 28px;
+            font-size: 26px;
             font-weight: 800;
             letter-spacing: -0.01em;
             color: #FFFFFF;
           }
           .sub {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 400;
-            color: #94A3B8;
+            color: #CBD5E1;
             line-height: 1.35;
           }
         </style>
@@ -391,7 +391,10 @@ async function renderOverlays() {
       </html>
     `;
     await page.setContent(badgeHtml);
-    await page.screenshot({ path: `${overlaysDir}/badge_scene_${lt.id}.png`, omitBackground: true });
+    await page.screenshot({
+      path: path.join(overlaysDir, `badge_scene_${lt.id}.png`),
+      omitBackground: true,
+    });
     console.log(`✓ Rendered badge_scene_${lt.id}.png`);
   }
 
@@ -399,7 +402,7 @@ async function renderOverlays() {
   console.log('All overlay graphics successfully created!');
 }
 
-renderOverlays().catch(err => {
+renderOverlays().catch((err) => {
   console.error('Overlay rendering error:', err);
   process.exit(1);
 });

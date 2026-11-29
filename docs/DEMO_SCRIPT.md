@@ -1,118 +1,59 @@
-# Lifeline Hybrid — 2:45 Official Hackathon Demo Script
+# Lifeline Hybrid — Official Hackathon Demo Script (~2:25)
 **Track:** #BuildHybridAI 2026 — Web / Chrome Track  
-**Total Target Duration:** 2 minutes 40 seconds (under the 2:45 hard ceiling)  
-**Resolution:** 1080p (1920x1080), 30 or 60 FPS  
-**Audio:** Clear English narration, optional low-volume ambient pad
+**Target Duration:** ~2 minutes 25 seconds (strictly under 3:00)  
+**Resolution:** 1080p (1920×1080), 30 FPS  
+**Live Deployment:** `https://lifeline.madnan08122.workers.dev` (Firebase Project `fir-5013d`)
 
 ---
 
-## 📋 Pre-Recording Checklist
+## Pre-Recording Checklist
 
-- [ ] Chrome 128+ running with `#prompt-api-for-gemini-nano` and `#optimization-guide-on-device-model` enabled.
-- [ ] Optimization Guide component updated in `chrome://components` (or clean fallback ready).
-- [ ] Browser window sized to exact 1920x1080 viewport (`Ctrl+0` / 100% zoom).
-- [ ] Incognito or clean profile (no clutter, no extensions, bookmarks bar hidden).
-- [ ] DevTools open on right half or docked bottom for network toggling.
-- [ ] Local server running (`npm run dev`) or live Cloudflare deployment (`https://lifeline.madnan08122.workers.dev`).
-- [ ] No personal credentials, auth tokens, or API keys visible on screen.
-- [ ] Synthetic patient scenarios prepared (Presets 1 to 4).
+- [ ] Google Chrome 128+ with `#prompt-api-for-gemini-nano` and `#optimization-guide-on-device-model` enabled (`Chrome Gemini Nano: available`).
+- [ ] Signed in via Google Firebase Auth in the demo Chrome profile (`Firestore Connected`).
+- [ ] App Check confirmed `reCAPTCHA active` on `fir-5013d`.
+- [ ] Browser viewport locked to `1920x1080`.
+- [ ] `GEMINI_API_KEY` set for automated Gemini TTS narration (`tools/demo-video/run_demo.mjs`).
 
 ---
 
-## 🎬 Shot-by-Shot Timing & Narration
+## Shot-by-Shot Timing & Narration
 
-### Scene 1: The Problem & Introduction
-- **Timestamp:** 0:00 – 0:25 (25 seconds)
-- **Visual:** Open on Lifeline Hybrid tactical header. The interface displays high-contrast triage badges, KPI strip, and status bar.
-- **Action:** Mouse hovers over the "Tactical Field Intake" and "START_ADULT_V1" protocol indicator.
+### Scene 1 — Intro Title Card (0:00 – 0:10)
+- **Visual:** Full-screen title card (`WHEN COMMUNICATIONS FAIL` · `START_ADULT_V1` · `GEMINI NANO (ON_DEVICE)` · `FIREBASE AI · FIR-5013D · APP CHECK`).
 - **Narration:**
-  > "In mass-casualty disasters—earthquakes, industrial explosions, or severe hurricanes—cellular networks fail instantly. First responders cannot wait for cloud APIs when seconds decide survival during triage.
-  >
-  > This is Lifeline Hybrid: an offline-first emergency field triage PWA built for #BuildHybridAI 2026. It combines on-device Gemini Nano via Firebase AI Logic with a 100% deterministic clinical decision engine that AI can never override."
+  > "When disasters strike, cellular networks collapse in seconds—leaving paramedics to sort mass casualties blind. This is Lifeline Hybrid: offline-first field triage engineered for Chrome and Firebase."
 
----
-
-### Scene 2: Online Hybrid Inference & Truthful Provenance
-- **Timestamp:** 0:25 – 0:50 (25 seconds)
-- **Visual:** Online state active (`ONLINE` badge green in header). Click preset button: **"Industrial Burn / Blast — Tachypnea"**.
-- **Action:** Click **"Extract & Triage Patient"**. The pipeline advances: Field Capture → Hybrid AI → START_ADULT_V1 → IndexedDB.
-- **Visual Focus:** Zoom into the **Inference Provenance Badge** on the resulting triage card.
+### Scene 2 — Pillar 1: Authenticated Hybrid Ready State (0:10 – 0:25)
+- **Visual:** Live app on `https://lifeline.madnan08122.workers.dev`. Cursor highlights `Online · Hybrid AI Active`, `IndexedDB synchronized`, signed-in Firebase Auth email (`Firestore Connected`), and the 4-stage `Hybrid Edge-to-Cloud Architecture` pipeline.
 - **Narration:**
-  > "While online, Lifeline invokes Firebase AI Logic using `PREFER_ON_DEVICE`. When routed to the cloud, the telemetry badge truthfully reports `Firebase AI Logic · Cloud (gemini-3.5-flash-lite)`.
-  >
-  > Notice that our provenance telemetry never disguises server proxies or fallbacks as AI logic—it provides frontline medics with truthful, verifiable runtime proof."
+  > "We open on our live deployment on Firebase project fir-5013d. The operational bar confirms Hybrid AI is active, IndexedDB is synchronized, and our responder is signed in with Firebase Auth to Cloud Firestore."
 
----
-
-### Scene 3: Airgap / Blackout & On-Device Gemini Nano
-- **Timestamp:** 0:50 – 1:20 (30 seconds)
-- **Visual:** In the header, toggle **"Comms Blackout"** ON (or switch DevTools Network to Offline). The header badge flips to red `COMMS BLACKOUT · AIRGAP GUARD ENFORCED`.
-- **Action:** Click preset: **"Structural Collapse / Crush Injury"** (Ambulatory: No, Absent Radial Pulse, CRT 4s). Click **"Extract & Triage Patient"**.
-- **Visual Focus:** Show that pre-flight guards strictly block all cloud egress. If Gemini Nano is loaded in Chrome, observe:
-  `Firebase AI Logic · On-device Gemini Nano` (or `Local deterministic parser` if Nano weights are not pre-downloaded on this machine).
+### Scene 3 — Pillar 2: True Hybrid Edge-to-Cloud AI (`firebase/ai`) (0:25 – 0:51)
+- **Visual:** Click preset **`Industrial Fire / Burn`**, submit **`Process Instant Triage`**. Highlight the provenance badge (`Firebase AI Logic · On-device Gemini Nano`, `Source: on_device`, `gemini-nano`) via `InferenceMode.PREFER_ON_DEVICE` and Cloud Gemini (`gemini-3.5-flash-lite`) receiving-hospital logistics synthesis.
 - **Narration:**
-  > "Now, we simulate total communications blackout. Our pre-flight airgap shield strictly halts all network egress.
-  >
-  > Where supported in Chrome, Firebase AI Logic runs on-device Gemini Nano with zero network traffic. If hardware or weights are unavailable, it safely falls back to our deterministic clinical regex parser. At no point is an offline request leaked or stalled."
+  > "Let us triage an industrial burn casualty. Using Firebase AI Logic with PREFER_ON_DEVICE, Lifeline invokes on-device Gemini Nano—verified as gemini-nano, source on_device—while Cloud Gemini 3.5 Flash Lite synthesizes receiving-hospital logistics."
 
----
-
-### Scene 4: Deterministic START Clinical Decision Tree
-- **Timestamp:** 1:20 – 1:45 (25 seconds)
-- **Visual:** Scroll to the **START_ADULT_V1 Decision Audit Path** on the card.
-- **Action:** Point out the step-by-step audit:
-  1. `START_1_AMBULATORY: observed=false`
-  2. `START_2_BREATHING: observed=true`
-  3. `START_3_RESP_RATE: observed=24 (<= 30)`
-  4. `START_4_PERFUSION: radial_pulse=false, CRT=4s -> OUTCOME: IMMEDIATE (RED)`
+### Scene 4 — Pillar 3: Deterministic Clinical Safety (`START_ADULT_V1`) (0:51 – 1:15)
+- **Visual:** Highlight **`P1 · RED Tag`** (`IMMEDIATE`) and trace the **`START_ADULT_V1 Decision Audit Path`**. Click **`Confirm Assessment`**, then click **`Override`**, select `DELAYED`, enter clinical justification (`"Re-evaluation: Airway repositioned, RR stabilized to 24/min"`), and click **`Save Clinical Override`**.
 - **Narration:**
-  > "Here is our core clinical safety rule: AI assists only with physiological observation extraction.
-  >
-  > The patient's triage urgency—IMMEDIATE (Red), DELAYED (Yellow), MINOR (Green), or EXPECTANT (Black)—is determined exclusively by deterministic START decision logic. AI is strictly forbidden from assigning or modifying priority tags."
+  > "AI extracts physiological observations only—it never assigns triage tags. The audited START_ADULT_V1 tree deterministically assigns P1 Red Tag Immediate, and supervisor confirmations or overrides require documented clinical justification."
 
----
-
-### Scene 5: Human Review & Supervised Override
-- **Timestamp:** 1:45 – 2:05 (20 seconds)
-- **Visual:** Click **"Clinical Override"** on the triage card.
-- **Action:** Change urgency from IMMEDIATE to DELAYED. Attempt to save without a reason—observe validation error: *"Clinical justification is required."* Enter: *"Radial pulse verified palpable on contralateral limb."* Click **"Confirm Override"**.
+### Scene 5 — Pillar 4: Comms Blackout & Write-Ahead Sync (1:15 – 1:41)
+- **Visual:** Click **`Simulate Blackout`** (header banner: `Airgap Shield active: cloud calls are blocked at pre-flight`). Trigger **`Subway Crush / Shock`** → **`Process Instant Triage`** → `Queued in IndexedDB` / `1 pending local sync` with zero network egress. Click **`Restore Comms`** → automatic flush to Cloud Firestore (`IndexedDB synchronized`).
 - **Narration:**
-  > "First responder judgment always supersedes the algorithm. Overrides require mandatory clinical justification, which is permanently logged in the audit trail."
+  > "Now we simulate a total communications blackout. The Airgap Shield halts all cloud egress as we triage a subway crush casualty directly into browser IndexedDB. When comms return, Lifeline automatically flushes the record to Cloud Firestore."
 
----
-
-### Scene 6: Offline Write-Ahead Queue & Reconnection Sync
-- **Timestamp:** 2:05 – 2:30 (25 seconds)
-- **Visual:** Navigate to the **Triage Queue** tab.
-- **Action:** Show the 2 newly created records marked `QUEUED IN INDEXEDDB`.
-- **Action:** Toggle **"Comms Blackout"** OFF. Click **"Flush Sync Queue"**.
-- **Visual Focus:** Status transitions smoothly to `SYNCED TO SERVER QUEUE` as records flush idempotently to Cloudflare KV and Cloud Firestore.
+### Scene 6 — Pillar 5: Runtime Telemetry & Enforced App Check (1:41 – 2:04)
+- **Visual:** Scroll to **Runtime Telemetry & Resilience**. Highlight `Chrome Gemini Nano: available`, `App Check Status: reCAPTCHA active` (`fir-5013d`), `0 pending` in Firestore, and `Actual Provider: firebase_ai_logic`. Click **`Firebase AI Logic Health Check`** to display `PASS`.
 - **Narration:**
-  > "All patient records are committed write-ahead to browser IndexedDB before any network request.
-  >
-  > As soon as field connectivity returns, our sync engine flushes the FIFO queue with deduplication idempotency keys, updating Cloudflare KV and Cloud Firestore seamlessly."
+  > "In Runtime Telemetry and Resilience, we inspect live runtime proof: Chrome Gemini Nano is available, actual provider is firebase_ai_logic, App Check is reCAPTCHA active on fir-5013d, and zero records remain pending in Firestore."
 
----
-
-### Scene 7: Closing Summary & Submission Card
-- **Timestamp:** 2:30 – 2:40 (10 seconds)
-- **Visual:** Return to main dashboard showing clean telemetry strip, healthy status, and closing graphic card.
+### Scene 7 — Tactical Triage Queue & Audit Trail (2:04 – 2:17)
+- **Visual:** Switch to **`Triage Queue`** tab showing priority-sorted casualties (`IMMEDIATE`, `DELAYED`) marked `Synced`, then open **`Inspect Audit`**.
 - **Narration:**
-  > "Lifeline Hybrid: Truthful hybrid AI, zero-egress offline resilience, and deterministic clinical triage when disaster strikes. Built for #BuildHybridAI 2026. Thank you."
+  > "Finally, the Tactical Triage Queue displays every casualty sorted by clinical urgency, synchronized to Cloud Firestore, and backed by an immutable decision audit trail."
 
----
-
-## 📌 Submission Display Card Text (Ending Frame)
-
-```
-=============================================================
-                     LIFELINE HYBRID
-       Offline-First Tactical EMS Field Triage PWA
-             #BuildHybridAI 2026 — Web / Chrome Track
-=============================================================
-Live App:   https://lifeline.madnan08122.workers.dev
-GitHub:     https://github.com/madnan08122/Lifeline
-License:    Apache 2.0
-Engine:     Firebase AI Logic + Chrome Gemini Nano + START Protocol
-=============================================================
-```
+### Scene 8 — Closing Summary Card (2:17 – 2:27)
+- **Visual:** Outro card displaying `https://lifeline.madnan08122.workers.dev`, `fir-5013d`, `github.com/misterA-2406/LifeLine`, and `#BuildHybridAI 2026 · Web / Chrome Track`.
+- **Narration:**
+  > "Lifeline Hybrid: true edge-to-cloud AI, deterministic START clinical safety, and zero-loss offline resilience. Built for BuildHybridAI 2026."

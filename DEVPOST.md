@@ -13,10 +13,10 @@ Lifeline uses the `@firebase/ai` SDK (`GoogleAIBackend`) with dynamic inference 
 - **Online Hybrid (`PREFER_ON_DEVICE`)**: Requests on-device Gemini Nano via Chrome Prompt API (`window.LanguageModel`), gracefully falling back to Cloud Gemini (`gemini-3.5-flash-lite`).
 - **Airgap / Blackout (`ONLY_ON_DEVICE`)**: Strictly enforces local-only inference with zero network egress.
 - **Truthful Provenance**: Telemetry badges truthfully show whether inference ran on-device via Firebase AI Logic, in the cloud, through a server proxy, or via deterministic regex parsing. It never falsely claims AI success when fallbacks execute.
-- **App Check Protection**: Configured with reCAPTCHA v3 and debug tokens to protect cloud endpoints from abuse.
+- **App Check Protection**: Enforced on Firebase project `fir-5013d` with reCAPTCHA Enterprise (`ReCaptchaEnterpriseProvider`) and debug token support to protect Firebase AI Logic and Cloud Firestore endpoints.
 
 ## Features
-- **Deterministic START Decision Tree**: Step-by-step mathematical evaluation (Ambulatory → Respiratory Rate → Radial Pulse → Mental Status) with an immutable audit log.
+- **Deterministic START Decision Tree**: Step-by-step mathematical evaluation (Ambulatory → Respiratory Rate → Radial Pulse → Mental Status) with an immutable audit log and mandatory supervisor override justification.
 - **Local-First Write-Ahead Commit**: Records save to browser IndexedDB before any network egress, with automatic idempotent synchronization to Cloudflare KV and Cloud Firestore upon reconnection.
 - **Voice & Scenario Presets**: Instant clinical presets and Web Speech voice intake designed for gloved tactical responders.
 - **On-Demand Health Check**: Minimal diagnostic probe verifying Firebase AI Logic latency, App Check status, and real runtime source.
@@ -30,9 +30,9 @@ Lifeline Hybrid guarantees that field triage continues seamlessly during total c
 - Hardware barcode and NFC wristband scanning.
 
 ## Built With
-- **Firebase**: Firebase AI Logic, Cloud Firestore, Firebase App Check, Remote Config, Firebase Authentication
+- **Firebase**: Firebase AI Logic (`firebase/ai`), Cloud Firestore, Firebase App Check (reCAPTCHA Enterprise), Remote Config, Firebase Authentication (`fir-5013d`)
 - **Chrome Built-in AI**: Gemini Nano via Chrome Prompt API (`window.LanguageModel`)
-- **Cloud Gemini**: Gemini 2.5 Flash (`@google/genai`)
-- **Web Platform**: TypeScript, React 19, Tailwind CSS v4, Vite PWA, IndexedDB (`idb`), Cloudflare Workers (Hono)
+- **Cloud Gemini**: Gemini 3.5 Flash Lite (`gemini-3.5-flash-lite` via Firebase AI Logic & `@google/genai` fallback)
+- **Web Platform**: TypeScript, React 19, Tailwind CSS v4, Vite PWA, IndexedDB (`idb`), Cloudflare Workers (`https://lifeline.madnan08122.workers.dev`)
 
 *Disclaimer: Lifeline Hybrid is a synthetic emergency triage simulation prototype for research and hackathon evaluation. It is not a certified medical device and is not intended for real-world clinical care.*
