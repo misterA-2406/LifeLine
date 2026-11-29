@@ -13,10 +13,10 @@
 
 | Resource | URL |
 |---|---|
-| **Live application** | `https://lifeline.madnan08122.workers.dev` |
+| **Live application** | `(https://lifeline.madnan08122.workers.dev)` |
 | **YouTube demo** |  (https://youtu.be/OUNZx2cS4oM)* |
 | **Devpost submission** | (https://devpost.com/software/lifeline-hybrid-offline-first-emergency-triage) |
-| **GitHub repository** | `https://github.com/misterA-2406/LifeLine` |
+| **GitHub repository** | `(https://github.com/misterA-2406/LifeLine)` |
 
 ---
 
