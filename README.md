@@ -198,11 +198,13 @@ npm run lint
 
 Cloudflare Workers is the primary production hosting target for Lifeline Hybrid.
 
+> Full runbook with verification steps and troubleshooting: **[docs/DEPLOY.md](docs/DEPLOY.md)**
+
 ### 1. Create Cloudflare KV Namespace
 In the Cloudflare Dashboard (`Workers & Pages` → `KV` → `Create namespace`) or via Wrangler:
 ```bash
-wrangler kv:namespace create "TRIAGE_KV"
-wrangler kv:namespace create "TRIAGE_KV" --preview
+npx wrangler kv namespace create "TRIAGE_KV"
+npx wrangler kv namespace create "TRIAGE_KV_preview"
 ```
 Update the IDs in `wrangler.toml`:
 ```toml
@@ -222,10 +224,13 @@ wrangler secret put GEMINI_API_KEY
 # Build Vite client to ./dist
 npm run build
 
-# Deploy to Cloudflare Workers
-wrangler deploy
+# Deploy to Cloudflare Workers (name = "lifeline" in wrangler.toml)
+npx wrangler deploy
 ```
 Live canonical endpoint: `https://lifeline.madnan08122.workers.dev`
+
+> `wrangler.toml` must contain real KV namespace IDs — deploy fails on the
+> `REPLACE_WITH_*` placeholders by design. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ---
 

@@ -1,19 +1,27 @@
-name = "lifeline-hybrid"
+name = "lifeline"
 main = "src/worker.ts"
 compatibility_date = "2024-11-29"
 compatibility_flags = ["nodejs_compat"]
 
-# KV namespace for triage queue persistence
-# REPLACE THESE IDs after creating namespaces in Cloudflare Dashboard:
-# Workers & Pages → KV → Create namespace → "TRIAGE_KV" (production) and "TRIAGE_KV_preview" (preview)
+# KV namespace for triage queue persistence.
+#
+# 1. Create the namespaces (after `npx wrangler login`):
+#      npx wrangler kv namespace create TRIAGE_KV
+#      npx wrangler kv namespace create TRIAGE_KV_preview
+# 2. Paste the returned ids below, replacing the REPLACE_* placeholders.
+#    `npx wrangler kv namespace list` prints every namespace and its id.
+#
+# Deploy fails with "Couldn't find a KV namespace with id REPLACE_..." until
+# these are real values. This is intentional: a silent fallback would ship a
+# queue that never persists.
 kv_namespaces = [
   { binding = "TRIAGE_KV", id = "REPLACE_WITH_PRODUCTION_KV_ID", preview_id = "REPLACE_WITH_PREVIEW_KV_ID" }
 ]
 
-# Environment variables (set via wrangler secret put or dashboard)
+# Non-secret environment variables. Secrets go through `wrangler secret put`.
 vars = { ENVIRONMENT = "production" }
 
-# Static assets served by Cloudflare Pages
+# Static SPA/PWA assets served by the Worker itself.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
