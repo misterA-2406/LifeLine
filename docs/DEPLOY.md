@@ -39,6 +39,14 @@ logging in interactively.
 
 ## 2. Create the KV namespaces
 
+> **This repository is already wired.** `wrangler.toml` contains the production
+> namespace id and a preview id. Skip to step 4 unless you are setting up a fresh
+> Cloudflare account. After deploying, verify the live queue still has its records:
+> `curl https://lifeline.madnan08122.workers.dev/api/triage-queue` — if it returns
+> an empty list, the `id` and `preview_id` are swapped in `wrangler.toml`.
+
+For a new account:
+
 ```bash
 npx wrangler kv namespace create TRIAGE_KV
 npx wrangler kv namespace create TRIAGE_KV_preview

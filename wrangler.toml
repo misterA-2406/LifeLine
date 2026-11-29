@@ -5,17 +5,11 @@ compatibility_flags = ["nodejs_compat"]
 
 # KV namespace for triage queue persistence.
 #
-# 1. Create the namespaces (after `npx wrangler login`):
-#      npx wrangler kv namespace create TRIAGE_KV
-#      npx wrangler kv namespace create TRIAGE_KV_preview
-# 2. Paste the returned ids below, replacing the REPLACE_* placeholders.
-#    `npx wrangler kv namespace list` prints every namespace and its id.
-#
-# Deploy fails with "Couldn't find a KV namespace with id REPLACE_..." until
-# these are real values. This is intentional: a silent fallback would ship a
-# queue that never persists.
+# Bindings must be named `TRIAGE_KV` — src/worker.ts reads c.env.TRIAGE_KV.
+# Production id is used by `wrangler deploy`; preview_id is only used by
+# `wrangler dev --remote`. Verify with `npx wrangler kv namespace list`.
 kv_namespaces = [
-  { binding = "TRIAGE_KV", id = "REPLACE_WITH_PRODUCTION_KV_ID", preview_id = "REPLACE_WITH_PREVIEW_KV_ID" }
+  { binding = "TRIAGE_KV", id = "62f7b59a0e894f3faee62a71271d9900", preview_id = "bf02dbccc0c546ed82ea0f54a67d2f4b" }
 ]
 
 # Non-secret environment variables. Secrets go through `wrangler secret put`.
